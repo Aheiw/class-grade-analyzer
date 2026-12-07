@@ -6,23 +6,23 @@
 <title>班级成绩交互分析器 | 一键导入 · 选人对比 · 匿名排名 · PNG导出</title>
 <style>
   :root {
-    --bg: #f6f8fb;
+    --bg: #f8fafc;
     --surface: #ffffff;
-    --surface-muted: #f1f5f9;
+    --surface-muted: #f3f6fa;
     --ink: #0f172a;
     --ink-2: #334155;
     --muted: #64748b;
-    --border: #e2e8f0;
+    --border: #e6ebf2;
     --primary: #2563eb;
-    --primary-soft: rgba(37, 99, 235, 0.10);
+    --primary-soft: rgba(37, 99, 235, 0.09);
     --compare: #0e7490;
-    --compare-soft: rgba(14, 116, 144, 0.10);
+    --compare-soft: rgba(14, 116, 144, 0.09);
     --good: #059669;
-    --good-soft: rgba(5, 150, 105, 0.10);
+    --good-soft: rgba(5, 150, 105, 0.09);
     --warn: #d97706;
-    --warn-soft: rgba(217, 119, 6, 0.10);
+    --warn-soft: rgba(217, 119, 6, 0.09);
     --bad: #dc2626;
-    --bad-soft: rgba(220, 38, 38, 0.09);
+    --bad-soft: rgba(220, 38, 38, 0.08);
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -32,42 +32,45 @@
     background: var(--bg);
     color: var(--ink);
     font-size: 14px;
-    line-height: 1.6;
+    line-height: 1.55;
     letter-spacing: 0;
   }
   .num { font-variant-numeric: tabular-nums; }
   .wrap {
     max-width: 1180px;
     margin: 0 auto;
-    padding: 20px 18px 64px;
+    padding: 18px 18px 56px;
   }
 
-  /* Top header & control bar */
+  /* Top header & control bar (unframed full-width band) */
   .topbar {
     background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 16px 18px;
-    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    padding: 14px 0 12px;
+  }
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 18px;
   }
   .topbar-head {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     gap: 12px;
-    padding-bottom: 14px;
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--border);
   }
   .eyebrow {
     font-size: 12px;
     font-weight: 600;
     color: var(--muted);
-    margin-bottom: 4px;
+    margin-bottom: 2px;
   }
   h1 {
     margin: 0;
-    font-size: 22px;
+    font-size: 19px;
     font-weight: 700;
     line-height: 1.25;
     color: var(--ink);
@@ -80,13 +83,13 @@
   }
   .controls-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
-    gap: 12px;
+    grid-template-columns: 1.05fr 1fr 1fr auto;
+    gap: 10px;
     align-items: end;
-    padding-top: 14px;
+    padding-top: 12px;
   }
   .controls-grid.has-class-filter {
-    grid-template-columns: 0.7fr 1fr 1fr auto;
+    grid-template-columns: 1fr 0.7fr 1fr 1fr auto;
   }
   .field {
     display: flex;
@@ -580,7 +583,6 @@
     padding: 7px 10px;
     border-radius: 6px;
     background: var(--surface-muted);
-    border: 1px solid var(--border);
     font-size: 12px;
     color: var(--ink-2);
     display: flex;
@@ -591,8 +593,53 @@
   }
   .scatter-picked-bar.has-pick {
     background: var(--primary-soft);
-    border-color: rgba(37, 99, 235, 0.28);
     color: var(--ink);
+  }
+  .trend-strip {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .trend-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .trend-chip.current {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--ink);
+  }
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 52vh;
+    overflow-y: auto;
+  }
+  .history-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .history-item.active {
+    border-color: var(--primary);
+    background: var(--primary-soft);
   }
 
   .diag-grid {
@@ -644,21 +691,26 @@
   <div class="page-drop-pill">松开鼠标，立即离线导入成绩文件 (.xlsx / .csv / .tsv)</div>
 </div>
 
-<div class="wrap">
-  <header class="topbar">
+<header class="topbar">
+  <div class="topbar-inner">
     <div class="topbar-head">
       <div>
         <div class="eyebrow" id="examSubtitle">灵川中学 · 24-1班 · 共 57 人</div>
         <h1 id="examTitle">总分(物理)_学生成绩(方向名次)_2026120203桂林市2027届一调</h1>
       </div>
       <div class="head-actions">
-        <button type="button" class="btn" id="btnOpenImport">一键导入数据 (.xlsx / 粘贴)</button>
+        <button type="button" class="btn" id="btnOpenHistory">历史考试</button>
+        <button type="button" class="btn" id="btnOpenImport">导入成绩</button>
         <button type="button" class="btn" id="btnToggleAnon" aria-pressed="false">匿名模式：关</button>
-        <button type="button" class="btn btn-primary" id="btnExportPng">导出 PNG 图片</button>
+        <button type="button" class="btn btn-primary" id="btnExportPng">导出 PNG</button>
       </div>
     </div>
 
     <div class="controls-grid" id="controlsGrid">
+      <div class="field">
+        <label for="examSelect">当前考试</label>
+        <select id="examSelect" class="ctrl-select"></select>
+      </div>
       <div class="field hidden" id="classFilterField">
         <label for="classSelect">班级筛选</label>
         <select id="classSelect" class="ctrl-select"></select>
@@ -673,14 +725,15 @@
       </div>
       <div class="btn-group">
         <button type="button" class="btn" id="btnSwapStudents" title="交换主视角与对比学生">交换 A/B</button>
-        <button type="button" class="btn" id="btnClearSelection" title="清空当前选中学生">清空选择</button>
-        <button type="button" class="btn hidden" id="btnResetDefault">恢复内置 24-1 班</button>
+        <button type="button" class="btn" id="btnClearSelection" title="清空当前选中学生">清空</button>
       </div>
     </div>
 
     <div class="meta-strip" id="studentMetaStrip"></div>
-  </header>
+  </div>
+</header>
 
+<div class="wrap">
   <section class="kpi-grid" id="kpiGrid" aria-label="核心成绩指标"></section>
 
   <section class="section" id="scoreOverviewSec" aria-label="各科成绩总览">
@@ -689,6 +742,7 @@
       <span class="sec-note" id="scoreOverviewNote"></span>
     </div>
     <div class="overview-grid" id="scoreOverviewGrid"></div>
+    <div class="trend-strip hidden" id="examTrendStrip"></div>
   </section>
 
   <section class="section" id="personalChartsSec">
@@ -832,7 +886,6 @@
       <div class="toolbar">
         <div>
           <strong style="font-size:14px" id="simTitle">提分与排名模拟计算器</strong>
-          <div style="font-size:12px;color:var(--muted)">拖动任意科目分数，依据当前样本的原始/赋分对应曲线估算总分与名次变化</div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
           <div class="btn-group" aria-label="模拟器分数段范围">
@@ -931,6 +984,23 @@
   </div>
 </div>
 
+<!-- History Exams Modal -->
+<div class="modal-backdrop" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+  <div class="modal-box" style="max-width:740px">
+    <div class="modal-head">
+      <h2 id="historyModalTitle">历史考试与数据归档</h2>
+      <div class="btn-group">
+        <button type="button" class="btn btn-sm btn-primary" id="btnExportExamJson">导出当前考试 JSON</button>
+        <button type="button" class="btn btn-sm" id="btnCloseHistory">关闭</button>
+      </div>
+    </div>
+    <div class="history-list" id="historyList"></div>
+    <div style="margin-top:12px;font-size:12px;color:var(--muted);line-height:1.5">
+      提示：网页导入的成绩表会自动保存在本地历史列表中；如需发布到 GitHub 线上供全班查看，可点「导出 JSON」放入仓库并在 <code>exams-manifest.json</code> 登记。
+    </div>
+  </div>
+</div>
+
 <!-- PNG Preview Modal -->
 <div class="modal-backdrop" id="pngModal" role="dialog" aria-modal="true" aria-labelledby="pngModalTitle">
   <div class="modal-box" style="max-width:940px">
@@ -958,7 +1028,10 @@ const BUILTIN_TITLE = "总分(物理)_学生成绩(方向名次)_2026120203桂�
 const BUILTIN_SCHOOL = "灵川中学";
 const BUILTIN_CLASS = "24-1班";
 const BUILTIN_TRACK = "物化生";
+const BUILTIN_EXAM_ID = "2026120203-guilin-yitiao";
 const STORAGE_KEY = "grade_analyzer_custom_dataset_v1";
+const ARCHIVE_STORAGE_KEY = "grade_analyzer_exam_archive_v1";
+const ACTIVE_EXAM_STORAGE_KEY = "grade_analyzer_active_exam_v1";
 
 const RAW_STUDENTS = [
   ["李小林","6496240101",671,1,1,635,1,1,126,1,1,133,1,1,139,1,1,92,1,1,92,"A",10,6,75,12,8,89,"A",25,18,70,25,18],
@@ -1728,6 +1801,41 @@ let showRadarCompare = true;
 let sortState = { key: "tf", dir: "desc" };
 let pendingWorkbook = null;
 let lastExportUrl = null;
+let examCatalog = [];
+let currentExamId = BUILTIN_EXAM_ID;
+
+function loadLocalArchive() {
+  try {
+    const raw = localStorage.getItem(ARCHIVE_STORAGE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) { return []; }
+}
+
+function saveLocalArchive(items) {
+  try {
+    localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(items.slice(0, 20)));
+  } catch (_) { /* ignore quota errors */ }
+}
+
+function registerLocalExam(ds) {
+  const archive = loadLocalArchive();
+  const id = "local-" + Date.now();
+  const entry = {
+    id,
+    title: ds.title || "导入成绩表",
+    date: new Date().toISOString().slice(0, 10),
+    source: "local",
+    studentCount: ds.students.length,
+    dataset: ds
+  };
+  const filtered = archive.filter(x => !(x.title === entry.title && x.studentCount === entry.studentCount));
+  filtered.unshift(entry);
+  saveLocalArchive(filtered);
+  examCatalog = examCatalog.filter(x => x.source !== "local").concat(filtered);
+  currentExamId = id;
+  try { localStorage.setItem(ACTIVE_EXAM_STORAGE_KEY, id); } catch (_) {}
+}
 
 function loadInitialDataset() {
   try {
@@ -2090,6 +2198,21 @@ function renderTopBar(ctx) {
   const schoolText = refStudent && refStudent.school && refStudent.school !== "-" ? `${refStudent.school} · ` : "";
   document.getElementById("examSubtitle").textContent = `${schoolText}${classSummary} · 共 ${list.length} 人`;
 
+  const examSel = document.getElementById("examSelect");
+  if (examSel) {
+    const remoteItems = examCatalog.filter(x => x.source !== "local");
+    const localItems = examCatalog.filter(x => x.source === "local");
+    let optsHtml = "";
+    if (remoteItems.length) {
+      optsHtml += `<optgroup label="内置 / 线上考试">${remoteItems.map(x => `<option value="${escHtml(x.id)}">${escHtml(x.title)} (${x.studentCount || "-"}人)</option>`).join("")}</optgroup>`;
+    }
+    if (localItems.length) {
+      optsHtml += `<optgroup label="本地导入历史">${localItems.map(x => `<option value="${escHtml(x.id)}">${escHtml(x.title)} (${x.studentCount || "-"}人)</option>`).join("")}</optgroup>`;
+    }
+    examSel.innerHTML = optsHtml;
+    examSel.value = currentExamId;
+  }
+
   const grid = document.getElementById("controlsGrid");
   const clsField = document.getElementById("classFilterField");
   clsField.classList.toggle("hidden", !multiClass);
@@ -2134,7 +2257,6 @@ function renderTopBar(ctx) {
   anonBtn.setAttribute("aria-pressed", String(anonymize));
   anonBtn.textContent = anonymize ? "匿名模式：开 (班级第X名)" : "匿名模式：关";
 
-  document.getElementById("btnResetDefault").classList.toggle("hidden", dataset.isBuiltin);
   document.getElementById("btnSwapStudents").disabled = !p || !c;
   document.getElementById("btnClearSelection").disabled = !p;
   const exportBtn = document.getElementById("btnExportPng");
@@ -2303,6 +2425,8 @@ function renderScoreOverview(ctx) {
   const rankLabel = isMultiClassView() ? "组" : "班";
 
   if (!p) {
+    const trendEl = document.getElementById("examTrendStrip");
+    if (trendEl) trendEl.classList.add("hidden");
     titleEl.textContent = `全班各科成绩总览（${list.length} 人）`;
     noteEl.textContent = "以下为各科全班均分、最高分与中位数，选择学生后将切换为个人各科得分";
     const subjs = activeSubjects.filter(sub => !(sub.isScaled && sub.rawId && activeSubjects.some(x => x.id === sub.rawId)));
@@ -2356,6 +2480,44 @@ function renderScoreOverview(ctx) {
       ${baseLineHtml}
     </div>`;
   }).join("");
+  renderExamTrendStrip(ctx);
+}
+
+function renderExamTrendStrip(ctx) {
+  const strip = document.getElementById("examTrendStrip");
+  if (!strip || !ctx.p) return;
+  const targetName = ctx.p.name;
+  const matches = [];
+  examCatalog.forEach(item => {
+    const ds = item.id === currentExamId ? dataset : item.dataset;
+    if (!ds || !Array.isArray(ds.students)) return;
+    const stu = ds.students.find(s => s.name === targetName);
+    if (stu) {
+      matches.push({
+        id: item.id,
+        title: item.title,
+        date: item.date || "",
+        tf: stu.tf,
+        rank: stu.classRank || stu.tfc,
+        total: ds.students.length
+      });
+    }
+  });
+  if (matches.length < 2) {
+    strip.classList.add("hidden");
+    return;
+  }
+  strip.classList.remove("hidden");
+  strip.innerHTML = `<span style="font-size:12px;font-weight:600;color:var(--muted)">历次考试对比：</span>` +
+    matches.map(m => `<button type="button" class="trend-chip ${m.id === currentExamId ? "current" : ""}" data-trend-exam="${escHtml(m.id)}">
+      <strong>${escHtml(m.title.slice(0, 14))}</strong>
+      <span class="num">${fmtNum(m.tf)}分 · 班${m.rank ?? "-"}/${m.total}</span>
+    </button>`).join("");
+  strip.querySelectorAll("[data-trend-exam]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.trendExam !== currentExamId) switchToExam(btn.dataset.trendExam);
+    });
+  });
 }
 
 const DRAG_PALETTE = ["#dc2626", "#ea580c", "#d97706", "#ca8a04", "#64748b", "#0e7490"];
@@ -2762,11 +2924,10 @@ function renderScatterAndDiff(ctx) {
   const scatterTip = document.getElementById("scatterChartTip");
   const useGain = dataset.hasAssignedTotal && list.some(s => s.gainTot !== 0);
   document.getElementById("scatterTitle").textContent = useGain
-    ? "全组原始总分 vs 赋分总增益分布（点击圆点切换学生）"
-    : "全组总分 vs 最强单科得分率分布（点击圆点切换学生）";
-  document.getElementById("scatterSub").textContent = p
-    ? "点击任意圆点可直接切换为主视角或对比学生"
-    : "点击任意圆点可直接设为主视角学生";
+    ? "全组原始总分 vs 赋分总增益分布"
+    : "全组总分 vs 最强单科得分率分布";
+  const subEl = document.getElementById("scatterSub");
+  if (subEl) subEl.textContent = "先点击圆点预览，再点右上角「设为本人」或「设为对比」";
 
   const yValOf = s => {
     if (useGain) return s.gainTot;
@@ -3743,12 +3904,13 @@ function setImportStatus(msg, isErr = false) {
 function applyImportedDataset(ds) {
   dataset = ds;
   saveCustomDataset(ds);
+  registerLocalExam(ds);
   classFilter = "ALL";
   pickInitialSelections();
   document.getElementById("rosterSearch").value = "";
   renderAll();
-  setImportStatus(`导入成功！共载入 ${ds.students.length} 名学生、${ds.subjects.length} 个科目口径。`);
-  showToast(`已载入 ${ds.students.length} 名学生成绩数据`);
+  setImportStatus(`导入成功！共载入 ${ds.students.length} 名学生、${ds.subjects.length} 个科目口径，已自动存入历史考试。`);
+  showToast(`已载入并归档：${ds.title}`);
   setTimeout(() => {
     document.getElementById("importModal").classList.remove("open");
   }, 550);
@@ -4047,16 +4209,16 @@ document.getElementById("btnParsePaste").addEventListener("click", () => {
   }
 });
 
-async function fetchDefaultJsonDataset() {
+async function fetchJsonDataset(url, fallbackTitle = BUILTIN_TITLE) {
   if (location.protocol !== "http:" && location.protocol !== "https:") return null;
   try {
-    const res = await fetch("./default-data.json", { cache: "no-cache" });
+    const res = await fetch(url, { cache: "no-cache" });
     if (!res.ok) return null;
     const raw = await res.json();
     if (!raw || !Array.isArray(raw.students) || !Array.isArray(raw.subjects)) return null;
     return ensureClassRanks({
       isBuiltin: true,
-      title: raw.title || BUILTIN_TITLE,
+      title: raw.title || fallbackTitle,
       hasAssignedTotal: Boolean(raw.hasAssignedTotal),
       subjects: raw.subjects,
       students: raw.students
@@ -4066,8 +4228,115 @@ async function fetchDefaultJsonDataset() {
   }
 }
 
+async function switchToExam(examId) {
+  const entry = examCatalog.find(x => x.id === examId);
+  if (!entry) return;
+  if (!entry.dataset && entry.file) {
+    const loaded = await fetchJsonDataset(entry.file, entry.title);
+    if (!loaded) {
+      showToast("无法加载该考试数据：" + entry.title);
+      return;
+    }
+    entry.dataset = loaded;
+    entry.studentCount = loaded.students.length;
+  }
+  if (!entry.dataset) return;
+  dataset = entry.dataset;
+  currentExamId = entry.id;
+  saveCustomDataset(dataset);
+  try { localStorage.setItem(ACTIVE_EXAM_STORAGE_KEY, entry.id); } catch (_) {}
+  classFilter = "ALL";
+  pickInitialSelections();
+  document.getElementById("rosterSearch").value = "";
+  renderAll();
+  showToast(`已切换至：${entry.title}`);
+}
+
+function exportExamJson(ds, title) {
+  const payload = {
+    title: ds.title || title || "成绩数据",
+    hasAssignedTotal: Boolean(ds.hasAssignedTotal),
+    subjects: ds.subjects,
+    students: ds.students
+  };
+  const blob = new Blob([JSON.stringify(payload)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${(payload.title || "exam").replace(/[\\/:*?"<>|]/g, "_")}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function renderHistoryModal() {
+  const box = document.getElementById("historyList");
+  if (!examCatalog.length) {
+    box.innerHTML = "<div class='sec-note'>暂无历史考试记录</div>";
+    return;
+  }
+  box.innerHTML = examCatalog.map(item => {
+    const isCur = item.id === currentExamId;
+    const srcLabel = item.source === "online" ? "线上发布" : (item.source === "builtin" ? "内置默认" : "本地导入");
+    const srcCls = item.source === "local" ? "warn" : "primary";
+    return `<div class="history-item ${isCur ? "active" : ""}">
+      <div style="min-width:0;flex:1">
+        <div style="font-weight:700;font-size:14px;color:var(--ink)">${escHtml(item.title)} ${isCur ? '<span class="tag good">当前</span>' : ""}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">
+          <span class="tag ${srcCls}">${srcLabel}</span>
+          ${item.date ? ` · ${escHtml(item.date)}` : ""}
+          ${item.studentCount ? ` · ${item.studentCount} 人` : ""}
+        </div>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="btn btn-sm ${isCur ? "active" : ""}" data-hist-open="${escHtml(item.id)}">${isCur ? "当前使用" : "切换"}</button>
+        <button type="button" class="btn btn-sm" data-hist-json="${escHtml(item.id)}">导出 JSON</button>
+        ${item.source === "local" ? `<button type="button" class="btn btn-sm" data-hist-del="${escHtml(item.id)}" style="color:var(--bad)">删除</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+
+  box.querySelectorAll("[data-hist-open]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      await switchToExam(btn.dataset.histOpen);
+      document.getElementById("historyModal").classList.remove("open");
+    });
+  });
+  box.querySelectorAll("[data-hist-json]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const item = examCatalog.find(x => x.id === btn.dataset.histJson);
+      if (!item) return;
+      if (!item.dataset && item.file) {
+        item.dataset = await fetchJsonDataset(item.file, item.title);
+      }
+      if (item.dataset) exportExamJson(item.dataset, item.title);
+    });
+  });
+  box.querySelectorAll("[data-hist-del]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const delId = btn.dataset.histDel;
+      const nextLocal = loadLocalArchive().filter(x => x.id !== delId);
+      saveLocalArchive(nextLocal);
+      examCatalog = examCatalog.filter(x => x.id !== delId);
+      if (currentExamId === delId && examCatalog[0]) {
+        switchToExam(examCatalog[0].id);
+      } else {
+        renderTopBar(getViewContext());
+      }
+      renderHistoryModal();
+    });
+  });
+}
+
 async function resetToBuiltin() {
-  const ds = (await fetchDefaultJsonDataset()) || buildBuiltinDataset();
+  const firstRemote = examCatalog.find(x => x.source !== "local");
+  if (firstRemote) {
+    await switchToExam(firstRemote.id);
+    showToast("已恢复默认成绩数据");
+    return;
+  }
+  const ds = buildBuiltinDataset();
   saveCustomDataset(ds);
   dataset = ds;
   classFilter = "ALL";
@@ -4077,7 +4346,22 @@ async function resetToBuiltin() {
   showToast("已恢复默认成绩数据");
 }
 
-document.getElementById("btnResetDefault").addEventListener("click", resetToBuiltin);
+document.getElementById("examSelect").addEventListener("change", e => {
+  if (e.target.value) switchToExam(e.target.value);
+});
+document.getElementById("btnOpenHistory").addEventListener("click", () => {
+  renderHistoryModal();
+  document.getElementById("historyModal").classList.add("open");
+});
+document.getElementById("btnCloseHistory").addEventListener("click", () => {
+  document.getElementById("historyModal").classList.remove("open");
+});
+document.getElementById("historyModal").addEventListener("click", e => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove("open");
+});
+document.getElementById("btnExportExamJson").addEventListener("click", () => {
+  exportExamJson(dataset, dataset.title);
+});
 document.getElementById("btnModalResetDefault").addEventListener("click", async () => {
   await resetToBuiltin();
   setImportStatus("已恢复默认成绩数据。");
@@ -4085,10 +4369,66 @@ document.getElementById("btnModalResetDefault").addEventListener("click", async 
 
 // Initial boot
 (async function boot() {
-  if (dataset && dataset.isBuiltin) {
-    const remoteDs = await fetchDefaultJsonDataset();
-    if (remoteDs) dataset = remoteDs;
+  const builtinEntry = {
+    id: BUILTIN_EXAM_ID,
+    title: "桂林市2027届一调（24-1班）",
+    date: "2026-12-02",
+    source: "builtin",
+    studentCount: RAW_STUDENTS.length,
+    dataset: buildBuiltinDataset()
+  };
+
+  let onlineEntries = [builtinEntry];
+  let preferredOnlineId = BUILTIN_EXAM_ID;
+
+  if (location.protocol === "http:" || location.protocol === "https:") {
+    try {
+      const mRes = await fetch("./exams-manifest.json", { cache: "no-cache" });
+      if (mRes.ok) {
+        const manifest = await mRes.json();
+        if (manifest && Array.isArray(manifest.exams) && manifest.exams.length) {
+          onlineEntries = manifest.exams.map(ex => ({
+            id: ex.id,
+            title: ex.title,
+            date: ex.date || "",
+            source: "online",
+            file: ex.file,
+            studentCount: ex.studentCount || null,
+            dataset: null
+          }));
+          preferredOnlineId = manifest.defaultExamId || onlineEntries[0].id;
+        }
+      }
+    } catch (_) {}
   }
+
+  const localArchive = loadLocalArchive().map(x => ({
+    ...x,
+    source: "local",
+    dataset: x.dataset ? ensureClassRanks(x.dataset) : null
+  })).filter(x => x.dataset);
+
+  examCatalog = onlineEntries.concat(localArchive);
+
+  let savedActiveId = null;
+  try { savedActiveId = localStorage.getItem(ACTIVE_EXAM_STORAGE_KEY); } catch (_) {}
+  const targetId = examCatalog.some(x => x.id === savedActiveId) ? savedActiveId : preferredOnlineId;
+  const targetEntry = examCatalog.find(x => x.id === targetId) || examCatalog[0];
+
+  if (targetEntry) {
+    if (!targetEntry.dataset && targetEntry.file) {
+      targetEntry.dataset = await fetchJsonDataset(targetEntry.file, targetEntry.title);
+    }
+    if (!targetEntry.dataset && targetEntry.id === BUILTIN_EXAM_ID) {
+      targetEntry.dataset = builtinEntry.dataset;
+    }
+    if (targetEntry.dataset) {
+      dataset = targetEntry.dataset;
+      targetEntry.studentCount = dataset.students.length;
+      currentExamId = targetEntry.id;
+    }
+  }
+
   pickInitialSelections();
   renderAll();
 })();
