@@ -1,12 +1,44 @@
-{
-  "defaultExamId": "2026120203-guilin-yitiao",
-  "exams": [
-    {
-      "id": "2026120203-guilin-yitiao",
-      "title": "桂林市2027届一调（24-1班）",
-      "date": "2026-12-02",
-      "studentCount": 57,
-      "file": "./default-data.json"
-    }
-  ]
-}
+[
+  {
+    "id": "builtin_24_1",
+    "title": "桂林市2027届一调 (24-1班)",
+    "file": "./default-data.json",
+    "studentCount": 57,
+    "isDefault": true
+  },
+  {
+    "id": "exam_guilin_qikao",
+    "title": "桂林市期考 (24-1班)",
+    "file": "./exams/guilin-qikao.json",
+    "studentCount": 61,
+    "isDefault": false
+  },
+  {
+    "id": "exam_chengdu7_qimo",
+    "title": "成都七中高二下期末 (24-1班)",
+    "file": "./exams/chengdu7-qimo.json",
+    "studentCount": 58,
+    "isDefault": false
+  },
+  {
+    "id": "exam_gaosan_oct",
+    "title": "高三10月小练习 (24-1班)",
+    "file": "./exams/gaosan-oct.json",
+    "studentCount": 58,
+    "isDefault": false
+  },
+  {
+    "id": "exam_gaosan_banqi",
+    "title": "高三半期考试 (24-1班)",
+    "file": "./exams/gaosan-banqi.json",
+    "studentCount": 57,
+    "isDefault": false
+  },
+  {
+    "id": "exam_gx_1207",
+    "title": "广西高三物理1207联考 (1班)",
+    "file": "./exams/gx-1207-class1.json",
+    "studentCount": 58,
+    "isDefault": false
+  }
+]
