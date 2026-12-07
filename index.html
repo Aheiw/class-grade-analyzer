@@ -692,10 +692,15 @@
   </section>
 
   <section class="section" id="personalChartsSec">
-    <div class="sec-head">
-      <h2 class="sec-title">各科偏离度、得分率与拖后腿诊断</h2>
+    <div class="card" id="baselinePickerCard" style="margin-bottom:14px;border-left:4px solid var(--primary)">
+      <div class="toolbar" style="margin-bottom:8px">
+        <div>
+          <strong style="font-size:15px" id="baselinePickerTitle">选择对比基线</strong>
+          <div style="font-size:12px;color:var(--muted)" id="baselineGateHint">选定学生后，请先点击下方任意基线档位（如智能三档、全班均线、前 X% 均线或全科满分），再展开偏离度图表、拖后腿占比与提分模拟。</div>
+        </div>
+      </div>
       <div class="btn-group" aria-label="对比基线档位">
-        <button type="button" class="btn btn-sm active" data-base-mode="auto" title="低于全班均分比全班均线；均分至前20%比前20%均线；前20%以上比前10%均线">智能三档(推荐)</button>
+        <button type="button" class="btn btn-sm" data-base-mode="auto" title="低于全班均分比全班均线；均分至前20%比前20%均线；前20%以上比前10%均线">智能三档(推荐)</button>
         <button type="button" class="btn btn-sm" data-base-mode="all">全班均线</button>
         <button type="button" class="btn btn-sm" data-base-mode="top20">前20%均线</button>
         <button type="button" class="btn btn-sm" data-base-mode="top10">前10%均线</button>
@@ -706,6 +711,7 @@
         <button type="button" class="btn btn-sm" data-base-mode="full">全科满分</button>
       </div>
     </div>
+    <div id="personalAnalysisBody">
     <div class="two-col">
       <div class="card">
         <div class="toolbar">
@@ -744,6 +750,7 @@
       </div>
       <div class="drag-bar" id="dragBar"></div>
       <div class="drag-pills" id="dragPills"></div>
+    </div>
     </div>
   </section>
 
@@ -1713,6 +1720,7 @@ let scatterPickedIdx = null;
 let anonymize = Boolean(savedPrefs.anonymize);
 let customTopPct = Math.max(1, Math.min(100, Number(savedPrefs.customTopPct) || 30));
 let baselineMode = ["auto", "all", "top20", "top10", "topPct", "full"].includes(savedPrefs.baselineMode) ? savedPrefs.baselineMode : "auto";
+let baselineConfirmed = false;
 let simRangeMode = "group"; // "group" | "full"
 let zMode = "all"; // "all" | "final"
 let showRadarMean = true;
@@ -1745,6 +1753,7 @@ function pickInitialSelections() {
   primaryIdx = null;
   compareIdx = null;
   scatterPickedIdx = null;
+  baselineConfirmed = false;
 }
 
 function getClasses() {
@@ -2039,21 +2048,28 @@ function renderAll() {
   const ctx = getViewContext();
   if (!ctx.list.length) return;
   const hasP = Boolean(ctx.p);
+  const showDetails = hasP && baselineConfirmed;
   document.getElementById("personalChartsSec").classList.toggle("hidden", !hasP);
+  document.getElementById("personalAnalysisBody").classList.toggle("hidden", !showDetails);
+  document.getElementById("baselineGateHint").classList.toggle("hidden", showDetails);
+  document.getElementById("baselinePickerCard").style.borderLeftColor = showDetails ? "var(--border)" : "var(--primary)";
+  document.getElementById("baselinePickerTitle").textContent = showDetails
+    ? `各科偏离度、得分率与拖后腿诊断（当前基线：${ctx.baseline.label}）`
+    : `请先为 ${dName(ctx.p)} 选择对比基线`;
   document.getElementById("classDiagSec").classList.toggle("hidden", hasP);
-  document.getElementById("subjTableSec").classList.toggle("hidden", !hasP);
-  document.getElementById("simSec").classList.toggle("hidden", !hasP);
+  document.getElementById("subjTableSec").classList.toggle("hidden", !showDetails);
+  document.getElementById("simSec").classList.toggle("hidden", !showDetails);
 
   renderTopBar(ctx);
   renderKpis(ctx);
   renderScoreOverview(ctx);
-  if (hasP) {
+  if (showDetails) {
     renderZChart(ctx);
     renderRadarChart(ctx);
     renderDragBreakdown(ctx);
     renderSubjectTable(ctx);
     renderSimulator(ctx);
-  } else {
+  } else if (!hasP) {
     renderClassDiag(ctx);
   }
   renderScatterAndDiff(ctx);
@@ -2122,11 +2138,11 @@ function renderTopBar(ctx) {
   document.getElementById("btnSwapStudents").disabled = !p || !c;
   document.getElementById("btnClearSelection").disabled = !p;
   const exportBtn = document.getElementById("btnExportPng");
-  exportBtn.disabled = !p;
-  exportBtn.title = p ? "导出当前学生成绩分析 PNG 图片" : "请先选择一位学生后再导出 PNG";
+  exportBtn.disabled = !p || !baselineConfirmed;
+  exportBtn.title = !p ? "请先选择一位学生后再导出 PNG" : (!baselineConfirmed ? "请先选择对比基线后再导出 PNG" : "导出当前学生成绩分析 PNG 图片");
 
   document.querySelectorAll("[data-base-mode]").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.baseMode === baselineMode);
+    btn.classList.toggle("active", baselineConfirmed && btn.dataset.baseMode === baselineMode);
   });
   const pctNumEl = document.getElementById("topPctBtnNum");
   if (pctNumEl) pctNumEl.textContent = String(customTopPct);
@@ -2144,7 +2160,7 @@ function renderTopBar(ctx) {
     tags.push(`<span>考号 <strong class="num">${escHtml(dId(p))}</strong></span>`);
     if (p.track && p.track !== "-") tags.push(`<span class="tag">${escHtml(p.track)}</span>`);
     tags.push(`<span class="tag primary">主视角：${escHtml(dName(p))}</span>`);
-    tags.push(`<span class="tag">当前基线：${escHtml(baseline.label)}</span>`);
+    tags.push(baselineConfirmed ? `<span class="tag">当前基线：${escHtml(baseline.label)}</span>` : `<span class="tag warn">待选择对比基线</span>`);
     if (c) tags.push(`<span class="tag compare">对比：${escHtml(dName(c))}</span>`);
   } else {
     tags.push(`<span class="tag warn">未选中学生 · 请在上方下拉框、下方散点图或成绩表中选择学生</span>`);
@@ -2250,7 +2266,15 @@ function renderKpis(ctx) {
     `);
   }
 
-  if (topDrag) {
+  if (!baselineConfirmed) {
+    kpiHtml.push(`
+      <div class="card">
+        <div class="kpi-label">拖后腿诊断（待选基线）</div>
+        <div class="kpi-val" style="font-size:20px;color:var(--primary)">请先选择基线</div>
+        <div class="kpi-sub">在下方「选择对比基线」点击全班、前X%或满分后展开</div>
+      </div>
+    `);
+  } else if (topDrag) {
     kpiHtml.push(`
       <div class="card">
         <div class="kpi-label">最拖后腿：${escHtml(topDrag.sub.label)}（相对${escHtml(baseline.label)}）</div>
@@ -2298,7 +2322,7 @@ function renderScoreOverview(ctx) {
 
   const pTfRank = getGroupRank(p, "tf", list);
   titleEl.textContent = `成绩总览 · ${dName(p)}`;
-  noteEl.textContent = `总分 ${fmtNum(p.tf)}（${rankLabel}排 ${pTfRank ?? "-"}/${list.length}${p.tfs != null ? " · 校排 " + p.tfs : ""}）${dataset.hasAssignedTotal ? " · 原始 " + fmtNum(p.tr) : ""} · 对比基线：${baseline.label}`;
+  noteEl.textContent = `总分 ${fmtNum(p.tf)}（${rankLabel}排 ${pTfRank ?? "-"}/${list.length}${p.tfs != null ? " · 校排 " + p.tfs : ""}）${dataset.hasAssignedTotal ? " · 原始 " + fmtNum(p.tr) : ""}${baselineConfirmed ? " · 对比基线：" + baseline.label : " · 请在下方选择对比基线"}`;
 
   const counting = getFinalCountingSubjects(p, activeSubjects);
   const stMap = baseline.stats;
@@ -2309,7 +2333,7 @@ function renderScoreOverview(ctx) {
     const diff = pv - baseMean;
     const z = diff / stMap[sub.id].sd;
     const gr = getGroupRank(p, sub.id, list);
-    const tileCls = z >= 0.4 ? "ov-good" : (z <= -0.4 ? "ov-bad" : "");
+    const tileCls = baselineConfirmed ? (z >= 0.4 ? "ov-good" : (z <= -0.4 ? "ov-bad" : "")) : "";
     const diffCol = diff >= 0 ? "var(--good)" : "var(--bad)";
     const rawStr = rawSub ? `原始 ${fmtNum(p.scores[rawSub.id])} → 赋分${p.grades && p.grades[sub.id] ? " (" + p.grades[sub.id] + "等)" : ""}` : `得分率 ${((pv / sub.full) * 100).toFixed(0)}%`;
     let thStr = "";
@@ -2321,12 +2345,15 @@ function renderScoreOverview(ctx) {
         : `<div class="ov-sub">已达本组最高赋分档</div>`;
     }
     const cmpStr = c && c.scores[sub.id] != null ? ` · 对比 ${fmtNum(c.scores[sub.id])}` : "";
+    const baseLineHtml = baselineConfirmed
+      ? `<div class="ov-sub num" style="color:${diffCol};font-weight:600">较基线 ${diff >= 0 ? "+" : ""}${diff.toFixed(1)}${cmpStr}</div>`
+      : `<div class="ov-sub num" style="color:var(--muted)">待选基线${cmpStr}</div>`;
     return `<div class="ov-tile ${tileCls}">
       <div class="ov-head"><strong>${escHtml(sub.shortLabel)}</strong><span class="num">${rankLabel}${gr ?? "-"}/${list.length}</span></div>
       <div class="ov-score num">${fmtNum(pv)} <small>/ ${sub.full}</small></div>
       <div class="ov-sub num">${rawStr}</div>
       ${thStr}
-      <div class="ov-sub num" style="color:${diffCol};font-weight:600">较基线 ${diff >= 0 ? "+" : ""}${diff.toFixed(1)}${cmpStr}</div>
+      ${baseLineHtml}
     </div>`;
   }).join("");
 }
@@ -3187,6 +3214,7 @@ function renderRosterTable(ctx) {
     btn.addEventListener("click", () => {
       primaryIdx = Number(btn.dataset.pickPrimary);
       if (compareIdx === primaryIdx) compareIdx = null;
+      baselineConfirmed = false;
       renderAll();
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
@@ -3779,6 +3807,7 @@ document.getElementById("classSelect").addEventListener("change", e => {
 document.getElementById("primarySelect").addEventListener("change", e => {
   primaryIdx = e.target.value === "" ? null : Number(e.target.value);
   if (primaryIdx == null || compareIdx === primaryIdx) compareIdx = null;
+  baselineConfirmed = false;
   renderAll();
 });
 
@@ -3792,12 +3821,14 @@ document.getElementById("btnSwapStudents").addEventListener("click", () => {
   const oldP = primaryIdx;
   primaryIdx = compareIdx;
   compareIdx = oldP;
+  baselineConfirmed = false;
   renderAll();
 });
 
 document.getElementById("btnClearSelection").addEventListener("click", () => {
   primaryIdx = null;
   compareIdx = null;
+  baselineConfirmed = false;
   document.getElementById("toast").classList.remove("show");
   document.getElementById("pngPreviewImg").removeAttribute("src");
   renderAll();
@@ -3815,6 +3846,7 @@ document.getElementById("btnToggleAnon").addEventListener("click", () => {
 document.querySelectorAll("[data-base-mode]").forEach(btn => {
   btn.addEventListener("click", function() {
     baselineMode = this.dataset.baseMode;
+    baselineConfirmed = true;
     savePrefs();
     renderAll();
   });
@@ -3825,6 +3857,7 @@ document.getElementById("customTopPctInput").addEventListener("change", function
   customTopPct = v;
   this.value = String(v);
   baselineMode = "topPct";
+  baselineConfirmed = true;
   savePrefs();
   renderAll();
 });
@@ -3847,6 +3880,7 @@ document.getElementById("btnSetScatterPrimary").addEventListener("click", () => 
   if (scatterPickedIdx == null) return;
   primaryIdx = scatterPickedIdx;
   if (compareIdx === primaryIdx) compareIdx = null;
+  baselineConfirmed = false;
   renderAll();
 });
 
