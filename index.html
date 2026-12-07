@@ -1254,20 +1254,20 @@ function ensureClassRanks(ds) {
 }
 
 const KNOWN_SUBJECTS = [
-  { id: "yw",  match: /^语文$/i,                   label: "语文",       shortLabel: "语文",   full: 150, isScaled: false, order: 10 },
-  { id: "sx",  match: /^数学$/i,                   label: "数学",       shortLabel: "数学",   full: 150, isScaled: false, order: 20 },
-  { id: "yy",  match: /^英语$/i,                   label: "英语",       shortLabel: "英语",   full: 150, isScaled: false, order: 30 },
-  { id: "xyz", match: /^小语种/i,                  label: "小语种",     shortLabel: "小语种", full: 150, isScaled: false, order: 35 },
-  { id: "wl",  match: /^物理$/i,                   label: "物理",       shortLabel: "物理",   full: 100, isScaled: false, order: 40 },
-  { id: "ls",  match: /^历史$/i,                   label: "历史",       shortLabel: "历史",   full: 100, isScaled: false, order: 42 },
-  { id: "hxr", match: /^化学(\(原(始)?\))?$/i,    label: "化学(原始)", shortLabel: "化学原", full: 100, isScaled: false, scaledId: "hxf", order: 50 },
-  { id: "hxf", match: /^化学\(赋分\)$/i,           label: "化学(赋分)", shortLabel: "化学赋", full: 100, isScaled: true,  rawId: "hxr", order: 51 },
-  { id: "swr", match: /^生物(\(原(始)?\))?$/i,    label: "生物(原始)", shortLabel: "生物原", full: 100, isScaled: false, scaledId: "swf", order: 60 },
-  { id: "swf", match: /^生物\(赋分\)$/i,           label: "生物(赋分)", shortLabel: "生物赋", full: 100, isScaled: true,  rawId: "swr", order: 61 },
-  { id: "zzr", match: /^(思想)?政治(\(原(始)?\))?$/i, label: "政治(原始)", shortLabel: "政治原", full: 100, isScaled: false, scaledId: "zzf", order: 70 },
-  { id: "zzf", match: /^(思想)?政治\(赋分\)$/i,   label: "政治(赋分)", shortLabel: "政治赋", full: 100, isScaled: true,  rawId: "zzr", order: 71 },
-  { id: "dlr", match: /^地理(\(原(始)?\))?$/i,    label: "地理(原始)", shortLabel: "地理原", full: 100, isScaled: false, scaledId: "dlf", order: 80 },
-  { id: "dlf", match: /^地理\(赋分\)$/i,           label: "地理(赋分)", shortLabel: "地理赋", full: 100, isScaled: true,  rawId: "dlr", order: 81 }
+  { id: "yw",  match: /^语文(\(?(原|原始|原始分)\)?)?$/i,        label: "语文",       shortLabel: "语文",   full: 150, isScaled: false, order: 10 },
+  { id: "sx",  match: /^数学(\(?(原|原始|原始分)\)?)?$/i,        label: "数学",       shortLabel: "数学",   full: 150, isScaled: false, order: 20 },
+  { id: "yy",  match: /^(英语|外语)(\(?(原|原始|原始分)\)?)?$/i, label: "英语",       shortLabel: "英语",   full: 150, isScaled: false, order: 30 },
+  { id: "xyz", match: /^(小语种|日语)(\(?(原|原始|原始分)\)?)?$/i, label: "小语种",     shortLabel: "小语种", full: 150, isScaled: false, order: 35 },
+  { id: "wl",  match: /^物理(\(?(原|原始|原始分)\)?)?$/i,        label: "物理",       shortLabel: "物理",   full: 100, isScaled: false, order: 40 },
+  { id: "ls",  match: /^历史(\(?(原|原始|原始分)\)?)?$/i,        label: "历史",       shortLabel: "历史",   full: 100, isScaled: false, order: 42 },
+  { id: "hxr", match: /^化学(\(?(原|原始|原始分)\)?)?$/i,        label: "化学(原始)", shortLabel: "化学原", full: 100, isScaled: false, scaledId: "hxf", order: 50 },
+  { id: "hxf", match: /^化学\(?(赋分)\)?$/i,                     label: "化学(赋分)", shortLabel: "化学赋", full: 100, isScaled: true,  rawId: "hxr", order: 51 },
+  { id: "swr", match: /^生物(\(?(原|原始|原始分)\)?)?$/i,        label: "生物(原始)", shortLabel: "生物原", full: 100, isScaled: false, scaledId: "swf", order: 60 },
+  { id: "swf", match: /^生物\(?(赋分)\)?$/i,                     label: "生物(赋分)", shortLabel: "生物赋", full: 100, isScaled: true,  rawId: "swr", order: 61 },
+  { id: "zzr", match: /^(思想)?政治(\(?(原|原始|原始分)\)?)?$/i, label: "政治(原始)", shortLabel: "政治原", full: 100, isScaled: false, scaledId: "zzf", order: 70 },
+  { id: "zzf", match: /^(思想)?政治\(?(赋分)\)?$/i,              label: "政治(赋分)", shortLabel: "政治赋", full: 100, isScaled: true,  rawId: "zzr", order: 71 },
+  { id: "dlr", match: /^地理(\(?(原|原始|原始分)\)?)?$/i,        label: "地理(原始)", shortLabel: "地理原", full: 100, isScaled: false, scaledId: "dlf", order: 80 },
+  { id: "dlf", match: /^地理\(?(赋分)\)?$/i,                     label: "地理(赋分)", shortLabel: "地理赋", full: 100, isScaled: true,  rawId: "dlr", order: 81 }
 ];
 
 function buildBuiltinDataset() {
@@ -1652,7 +1652,7 @@ function buildDatasetFromGrid(grid, fallbackTitle) {
 
   const rowA = grid[hdrIdx].map(normalizeHeaderText);
   const nextRow = grid[hdrIdx + 1] ? grid[hdrIdx + 1].map(normalizeHeaderText) : [];
-  const subTokens = /^(分数|成绩|得分|方向校名次|校名次|学校名次|方向排名|方向班名次|班名次|班级名次|等级|赋分)$/;
+  const subTokens = /^(分数|成绩|得分|原始分|赋分|分数\(原始\)|分数\(赋分\)|原始分总|原始总分|赋分总分|方向校名次|校名次|学校名次|校级|校名|方向排名|方向班名次|班名次|班级名次|班级|班名|联名|等级)$/;
   const hasSubRow = nextRow.some(c => subTokens.test(c));
 
   // Forward-fill group header row for merged or pasted TSV columns
@@ -1703,12 +1703,19 @@ function buildDatasetFromGrid(grid, fallbackTitle) {
     if (!comb && !sub) continue;
 
     if (/^学校/.test(comb)) { metaCols.school = c; continue; }
-    if (/^班级$/.test(comb)) { metaCols.className = c; continue; }
+    if (/^班级$/.test(comb) && !sub) { metaCols.className = c; continue; }
     if (/^(考号|学号|准考证号)$/.test(comb)) { metaCols.id = c; continue; }
     if (/^(姓名|学生姓名)$/.test(comb)) { metaCols.name = c; continue; }
     if (/^(选科|选考|科类|方向)$/.test(comb)) { metaCols.track = c; continue; }
 
-    // Total columns
+    // Total columns (including 物理类/历史类/总分 grouped headers)
+    if (/^(总分|物理类|历史类)$/.test(comb) && hasSubRow && sub) {
+      if (/^(赋分|赋分总分)$/.test(sub)) totAssignedCols.score = c;
+      else if (/^(原始分总|原始总分|分数|成绩|得分)$/.test(sub)) totRawCols.score = c;
+      else if (/校/.test(sub)) totAssignedCols.sr = c;
+      else if (/班/.test(sub)) totAssignedCols.cr = c;
+      continue;
+    }
     if (/^总分.*\(赋分\)$|^赋分总分$/.test(comb)) {
       if (!sub || /^(分数|成绩|得分)$/.test(sub)) totAssignedCols.score = c;
       else if (/校/.test(sub)) totAssignedCols.sr = c;
@@ -1721,7 +1728,7 @@ function buildDatasetFromGrid(grid, fallbackTitle) {
       else if (/班/.test(sub)) totRawCols.cr = c;
       continue;
     }
-    if (comb === "班排" || comb === "班名次" || comb === "方向班名次") {
+    if (comb === "班排" || comb === "班名次" || comb === "方向班名次" || comb === "排序") {
       if (totAssignedCols.cr < 0) totAssignedCols.cr = c;
       continue;
     }
@@ -1734,11 +1741,20 @@ function buildDatasetFromGrid(grid, fallbackTitle) {
     let subjName = comb;
     let fieldType = "score";
     if (hasSubRow && sub) {
-      if (/^(分数|成绩|得分)$/.test(sub)) fieldType = "score";
-      else if (/校/.test(sub)) fieldType = "sr";
-      else if (/班/.test(sub)) fieldType = "cr";
-      else if (/等级/.test(sub)) fieldType = "grade";
-      else continue;
+      if (/^(分数|成绩|得分|原始分|分数\(原始\))$/.test(sub)) {
+        fieldType = "score";
+      } else if (/^(赋分|分数\(赋分\))$/.test(sub)) {
+        fieldType = "score";
+        subjName = comb + "(赋分)";
+      } else if (/校/.test(sub)) {
+        fieldType = "sr";
+      } else if (/班/.test(sub)) {
+        fieldType = "cr";
+      } else if (/等级/.test(sub)) {
+        fieldType = "grade";
+      } else {
+        continue;
+      }
     } else {
       // Single-row flat headers like "语文_校排", "生物赋分", "化学(原始)"
       const mRank = /^(.*?)(?:[_-]?(?:方向)?(校|班)(?:名次|排|排名))$/.exec(comb);
@@ -1751,8 +1767,9 @@ function buildDatasetFromGrid(grid, fallbackTitle) {
       }
     }
 
+    if (/^(序号|备注|总分|名次|排名|排序|再选科目|联名|年级)$/.test(subjName)) continue;
     let meta = matchKnownSubject(subjName);
-    if (!meta && fieldType === "score" && subjName && !/^(序号|备注|总分|名次|排名)$/.test(subjName)) {
+    if (!meta && fieldType === "score" && subjName) {
       const isScaled = /\(赋分\)|赋分/.test(subjName);
       meta = {
         id: "sub_" + subjMap.size + "_" + subjName.replace(/[^\w\u4e00-\u9fa5]/g, ""),
@@ -1853,9 +1870,9 @@ function buildDatasetFromGrid(grid, fallbackTitle) {
     if (s.tf === null) {
       let sumFinal = 0, cnt = 0;
       activeSubjects.forEach(sub => {
-        // Count scaled version if available, else non-scaled subject if it has no scaledId
+        // Count scaled version if available, else non-scaled subject when no scaled counterpart exists for this student
         if (sub.isScaled && s.scores[sub.id] != null) { sumFinal += s.scores[sub.id]; cnt++; }
-        else if (!sub.isScaled && !sub.scaledId && s.scores[sub.id] != null) { sumFinal += s.scores[sub.id]; cnt++; }
+        else if (!sub.isScaled && !(sub.scaledId && s.scores[sub.scaledId] != null) && s.scores[sub.id] != null) { sumFinal += s.scores[sub.id]; cnt++; }
       });
       s.tf = cnt > 0 ? Math.round(sumFinal * 10) / 10 : (s.tr ?? 0);
     }
