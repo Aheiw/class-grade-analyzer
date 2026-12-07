@@ -743,14 +743,26 @@
   </section>
 
   <section class="section" id="classDiagSec">
-    <div class="card">
-      <div class="toolbar">
-        <div>
-          <strong style="font-size:14px">全班各科得分率与两极分化概览</strong>
-          <span class="sec-note" style="margin-left:8px" id="classDiagNote">未选人时可先查看整体薄弱学科与标准差</span>
+    <div class="two-col">
+      <div class="card">
+        <div class="toolbar">
+          <div>
+            <strong style="font-size:14px">全班各科得分率与两极分化概览</strong>
+            <span class="sec-note" style="margin-left:8px" id="classDiagNote">未选人时可先查看整体薄弱学科与标准差</span>
+          </div>
+        </div>
+        <div class="diag-grid" id="classDiagGrid"></div>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <strong style="font-size:14px">全班总分分段人数分布（20分一档）</strong>
+          <span class="sec-note" id="scoreHistNote"></span>
+        </div>
+        <div class="chart-wrap">
+          <div id="scoreHistBox"></div>
+          <div id="scoreHistTip" class="chart-tip"></div>
         </div>
       </div>
-      <div class="diag-grid" id="classDiagGrid"></div>
     </div>
   </section>
 
@@ -1848,6 +1860,21 @@ function lookupAssigned(rawVal, pairs, fallback) {
   return fallback;
 }
 
+function getNextScaledThreshold(curRaw, curAssigned, pairs) {
+  if (!pairs || !pairs.length || curRaw == null || curAssigned == null) return null;
+  for (let i = 0; i < pairs.length; i++) {
+    if (pairs[i][0] > curRaw && pairs[i][1] > curAssigned) {
+      return {
+        deltaRaw: Math.round((pairs[i][0] - curRaw) * 10) / 10,
+        nextRaw: pairs[i][0],
+        nextAssigned: pairs[i][1],
+        gainAssigned: Math.round((pairs[i][1] - curAssigned) * 10) / 10
+      };
+    }
+  }
+  return null;
+}
+
 function fmtNum(v) {
   if (v == null || !Number.isFinite(v)) return "-";
   return Number.isInteger(v) ? String(v) : v.toFixed(1);
@@ -2249,11 +2276,20 @@ function renderScoreOverview(ctx) {
     const tileCls = z >= 0.4 ? "ov-good" : (z <= -0.4 ? "ov-bad" : "");
     const diffCol = diff >= 0 ? "var(--good)" : "var(--bad)";
     const rawStr = rawSub ? `原始 ${fmtNum(p.scores[rawSub.id])} → 赋分${p.grades && p.grades[sub.id] ? " (" + p.grades[sub.id] + "等)" : ""}` : `得分率 ${((pv / sub.full) * 100).toFixed(0)}%`;
+    let thStr = "";
+    if (rawSub) {
+      const pairs = buildRawToAssignedMap(list, rawSub.id, sub.id);
+      const th = getNextScaledThreshold(p.scores[rawSub.id], pv, pairs);
+      thStr = th
+        ? `<div class="ov-sub num" style="color:var(--primary)">临界：再+${fmtNum(th.deltaRaw)}原分 → 赋${fmtNum(th.nextAssigned)} (+${fmtNum(th.gainAssigned)})</div>`
+        : `<div class="ov-sub">已达本组最高赋分档</div>`;
+    }
     const cmpStr = c && c.scores[sub.id] != null ? ` · 对比 ${fmtNum(c.scores[sub.id])}` : "";
     return `<div class="ov-tile ${tileCls}">
       <div class="ov-head"><strong>${escHtml(sub.shortLabel)}</strong><span class="num">${rankLabel}${gr ?? "-"}/${list.length}</span></div>
       <div class="ov-score num">${fmtNum(pv)} <small>/ ${sub.full}</small></div>
       <div class="ov-sub num">${rawStr}</div>
+      ${thStr}
       <div class="ov-sub num" style="color:${diffCol};font-weight:600">较基线 ${diff >= 0 ? "+" : ""}${diff.toFixed(1)}${cmpStr}</div>
     </div>`;
   }).join("");
@@ -2293,7 +2329,7 @@ function renderDragBreakdown(ctx) {
 }
 
 function renderClassDiag(ctx) {
-  const { activeSubjects, stats } = ctx;
+  const { list, activeSubjects, stats } = ctx;
   const subjs = activeSubjects.filter(sub => !(sub.isScaled && sub.rawId && activeSubjects.some(x => x.id === sub.rawId)));
   const grid = document.getElementById("classDiagGrid");
   grid.innerHTML = subjs.map(sub => {
@@ -2308,6 +2344,62 @@ function renderClassDiag(ctx) {
       <div class="diag-track"><div class="diag-fill" style="width:${Math.min(100, rate).toFixed(1)}%;background:${col}"></div></div>
     </div>`;
   }).join("");
+
+  // Score-band distribution histogram (20-point bins)
+  const histBox = document.getElementById("scoreHistBox");
+  const histTip = document.getElementById("scoreHistTip");
+  const histNote = document.getElementById("scoreHistNote");
+  const scores = list.map(s => s.tf).filter(v => v != null && Number.isFinite(v));
+  if (!scores.length) {
+    histBox.innerHTML = "<div class='sec-note'>暂无总分数据</div>";
+    return;
+  }
+  const step = 20;
+  const minB = Math.floor(Math.min(...scores) / step) * step;
+  const maxB = Math.floor(Math.max(...scores) / step) * step;
+  const bins = [];
+  for (let b = minB; b <= maxB; b += step) {
+    const cnt = scores.filter(v => v >= b && v < b + step).length;
+    bins.push({ start: b, end: b + step - 1, label: `${b}~`, count: cnt });
+  }
+  const maxCnt = Math.max(1, ...bins.map(b => b.count));
+  const peakBin = bins.reduce((a, b) => (b.count > a.count ? b : a), bins[0]);
+  histNote.textContent = `峰值区间：${peakBin.start}~${peakBin.end}分 (${peakBin.count}人)`;
+
+  const W = 520, H = 220, L = 36, R = 16, T = 24, B = 36;
+  const cw = W - L - R, ch = H - T - B;
+  const barSlot = cw / bins.length;
+  const barW = Math.min(34, Math.max(12, barSlot * 0.64));
+  let svg = `<svg class="viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="全班总分分段人数直方图">`;
+  for (let i = 0; i <= 3; i++) {
+    const y = T + (i / 3) * ch;
+    const v = Math.round(maxCnt * (1 - i / 3));
+    svg += `<line x1="${L}" y1="${y.toFixed(1)}" x2="${W - R}" y2="${y.toFixed(1)}" stroke="#e2e8f0" />`;
+    svg += `<text x="${L - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#64748b">${v}</text>`;
+  }
+  bins.forEach((b, idx) => {
+    const cx = L + (idx + 0.5) * barSlot;
+    const bh = (b.count / maxCnt) * ch;
+    const y = T + ch - bh;
+    const isPeak = b.count === peakBin.count && b.count > 0;
+    const col = isPeak ? "#2563eb" : "#60a5fa";
+    svg += `<rect class="hist-bar" data-idx="${idx}" x="${(cx - barW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, bh).toFixed(1)}" rx="3.5" fill="${col}" opacity="0.9" style="cursor:pointer" />`;
+    if (b.count > 0) {
+      svg += `<text x="${cx.toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">${b.count}</text>`;
+    }
+    svg += `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="#64748b">${b.label}</text>`;
+  });
+  svg += "</svg>";
+  histBox.innerHTML = svg;
+
+  histBox.querySelectorAll(".hist-bar").forEach(el => {
+    el.addEventListener("mousemove", e => {
+      const b = bins[Number(el.dataset.idx)];
+      const pct = ((b.count / scores.length) * 100).toFixed(1);
+      showTip(histTip, histBox.parentElement, e.clientX, e.clientY, `<strong>${b.start} ~ ${b.end} 分</strong><br>人数：${b.count} 人（占 ${pct}%）`);
+    });
+    el.addEventListener("mouseleave", () => hideTip(histTip));
+  });
 }
 
 function renderZChart(ctx) {
@@ -2855,7 +2947,9 @@ function updateSimReadout(ctx) {
     if (sp.isScaled) {
       const ass = v === sp.baseRaw ? sp.baseFinal : lookupAssigned(v, sp.mapPairs, sp.baseFinal);
       simTot += ass;
-      subEl.textContent = ` -> 赋${fmtNum(ass)}`;
+      const th = getNextScaledThreshold(v, ass, sp.mapPairs);
+      const thTxt = th ? ` · 距下档+${fmtNum(th.deltaRaw)}原分→${fmtNum(th.nextAssigned)}` : "";
+      subEl.textContent = ` -> 赋${fmtNum(ass)}${thTxt}`;
       subEl.style.color = ass > sp.baseFinal ? "var(--good)" : (ass < sp.baseFinal ? "var(--bad)" : "var(--muted)");
     } else {
       simTot += v;
@@ -2950,6 +3044,7 @@ function renderRosterTable(ctx) {
       const sortKey = hasSc ? scaledPairMap.get(sub.id) : sub.id;
       return `<th class="r sortable" data-sort="sub:${escHtml(sortKey)}">${escHtml(label)}${sortArrow("sub:" + sortKey)}</th>`;
     }).join("")}
+    <th class="r sortable" data-sort="biasGap" title="各计分科在当前组内的最高名次与最低名次之差">偏科极差${sortArrow("biasGap")}</th>
     <th class="c">切换操作</th>
   </tr>`;
 
@@ -2975,12 +3070,23 @@ function renderRosterTable(ctx) {
     return visName.includes(kw) || visId.includes(kw) || cls.includes(kw) || rankAlias.includes(kw);
   });
 
+  const biasGapCache = new Map();
+  const getStudentBiasGap = s => {
+    if (biasGapCache.has(s.rowIndex)) return biasGapCache.get(s.rowIndex);
+    const subjs = getFinalCountingSubjects(s, activeSubjects);
+    const ranks = subjs.map(sub => getGroupRank(s, sub.id, list)).filter(r => r != null);
+    const gap = ranks.length >= 2 ? Math.max(...ranks) - Math.min(...ranks) : 0;
+    biasGapCache.set(s.rowIndex, gap);
+    return gap;
+  };
+
   const valForSort = (s, k) => {
     if (k === "tfc") return getGroupRank(s, "tf", list) ?? 99999;
     if (k === "tfs") return s.tfs ?? 99999;
     if (k === "tf") return s.tf ?? -99999;
     if (k === "tr") return s.tr ?? -99999;
     if (k === "gainTot") return s.gainTot ?? -99999;
+    if (k === "biasGap") return getStudentBiasGap(s);
     if (k.startsWith("sub:")) return s.scores[k.slice(4)] ?? -99999;
     return 0;
   };
@@ -3021,6 +3127,7 @@ function renderRosterTable(ctx) {
         }
         return `<td class="r num">${fmtNum(s.scores[sub.id])}</td>`;
       }).join("")}
+      <td class="r num">${getStudentBiasGap(s)}</td>
       <td class="c">
         <button type="button" class="btn btn-sm ${isP ? "active" : ""}" data-pick-primary="${s.rowIndex}">看此人</button>
         <button type="button" class="btn btn-sm ${isC ? "compare-active" : ""}" data-pick-compare="${s.rowIndex}" ${(!p || isP) ? "disabled" : ""} title="${!p ? "请先点击「看此人」选择主视角学生" : ""}">对比</button>
@@ -3830,26 +3937,51 @@ document.getElementById("btnParsePaste").addEventListener("click", () => {
   }
 });
 
-function resetToBuiltin() {
-  const ds = buildBuiltinDataset();
+async function fetchDefaultJsonDataset() {
+  if (location.protocol !== "http:" && location.protocol !== "https:") return null;
+  try {
+    const res = await fetch("./default-data.json", { cache: "no-cache" });
+    if (!res.ok) return null;
+    const raw = await res.json();
+    if (!raw || !Array.isArray(raw.students) || !Array.isArray(raw.subjects)) return null;
+    return ensureClassRanks({
+      isBuiltin: true,
+      title: raw.title || BUILTIN_TITLE,
+      hasAssignedTotal: Boolean(raw.hasAssignedTotal),
+      subjects: raw.subjects,
+      students: raw.students
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+async function resetToBuiltin() {
+  const ds = (await fetchDefaultJsonDataset()) || buildBuiltinDataset();
   saveCustomDataset(ds);
   dataset = ds;
   classFilter = "ALL";
   pickInitialSelections();
   document.getElementById("rosterSearch").value = "";
   renderAll();
-  showToast("已恢复内置灵川中学 24-1 班 57 人数据");
+  showToast("已恢复默认成绩数据");
 }
 
 document.getElementById("btnResetDefault").addEventListener("click", resetToBuiltin);
-document.getElementById("btnModalResetDefault").addEventListener("click", () => {
-  resetToBuiltin();
-  setImportStatus("已恢复内置 24-1 班（57人）数据。");
+document.getElementById("btnModalResetDefault").addEventListener("click", async () => {
+  await resetToBuiltin();
+  setImportStatus("已恢复默认成绩数据。");
 });
 
 // Initial boot
-pickInitialSelections();
-renderAll();
+(async function boot() {
+  if (dataset && dataset.isBuiltin) {
+    const remoteDs = await fetchDefaultJsonDataset();
+    if (remoteDs) dataset = remoteDs;
+  }
+  pickInitialSelections();
+  renderAll();
+})();
 </script>
 </body>
 </html>
