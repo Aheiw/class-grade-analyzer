@@ -1,0 +1,12 @@
+{
+  "defaultExamId": "2026120203-guilin-yitiao",
+  "exams": [
+    {
+      "id": "2026120203-guilin-yitiao",
+      "title": "桂林市2027届一调（24-1班）",
+      "date": "2026-12-02",
+      "studentCount": 57,
+      "file": "./default-data.json"
+    }
+  ]
+}
