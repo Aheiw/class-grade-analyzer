@@ -699,6 +699,11 @@
         <button type="button" class="btn btn-sm" data-base-mode="all">全班均线</button>
         <button type="button" class="btn btn-sm" data-base-mode="top20">前20%均线</button>
         <button type="button" class="btn btn-sm" data-base-mode="top10">前10%均线</button>
+        <button type="button" class="btn btn-sm" data-base-mode="topPct" id="btnBaseTopPct">前<span id="topPctBtnNum">30</span>%均线</button>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);padding:0 4px">
+          自定义<input type="number" id="customTopPctInput" min="1" max="100" step="1" value="30" class="ctrl-input" style="width:54px;height:28px;padding:2px 6px;font-size:12px" aria-label="自定义前百分之几" />%
+        </label>
+        <button type="button" class="btn btn-sm" data-base-mode="full">全科满分</button>
       </div>
     </div>
     <div class="two-col">
@@ -822,10 +827,16 @@
           <strong style="font-size:14px" id="simTitle">提分与排名模拟计算器</strong>
           <div style="font-size:12px;color:var(--muted)">拖动任意科目分数，依据当前样本的原始/赋分对应曲线估算总分与名次变化</div>
         </div>
-        <div class="btn-group">
-          <button type="button" class="btn btn-sm active" data-preset="reset">当前分数</button>
-          <button type="button" class="btn btn-sm" data-preset="median">短板补至班中位</button>
-          <button type="button" class="btn btn-sm" data-preset="mean">短板补至班均</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <div class="btn-group" aria-label="模拟器分数段范围">
+            <button type="button" class="btn btn-sm active" id="btnSimRangeGroup">本组区间</button>
+            <button type="button" class="btn btn-sm" id="btnSimRangeFull">全分数段(0~满分)</button>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-sm active" data-preset="reset">当前分数</button>
+            <button type="button" class="btn btn-sm" data-preset="median">短板补至班中位</button>
+            <button type="button" class="btn btn-sm" data-preset="mean" id="btnSimMeanPreset">短板补至基线</button>
+          </div>
         </div>
       </div>
       <div class="sim-layout">
@@ -1689,7 +1700,7 @@ function loadPrefs() {
 }
 function savePrefs() {
   try {
-    localStorage.setItem(PREF_STORAGE_KEY, JSON.stringify({ anonymize, baselineMode }));
+    localStorage.setItem(PREF_STORAGE_KEY, JSON.stringify({ anonymize, baselineMode, customTopPct }));
   } catch (e) { /* ignore */ }
 }
 
@@ -1700,7 +1711,9 @@ let primaryIdx = null;
 let compareIdx = null;
 let scatterPickedIdx = null;
 let anonymize = Boolean(savedPrefs.anonymize);
-let baselineMode = ["auto", "all", "top20", "top10"].includes(savedPrefs.baselineMode) ? savedPrefs.baselineMode : "auto";
+let customTopPct = Math.max(1, Math.min(100, Number(savedPrefs.customTopPct) || 30));
+let baselineMode = ["auto", "all", "top20", "top10", "topPct", "full"].includes(savedPrefs.baselineMode) ? savedPrefs.baselineMode : "auto";
+let simRangeMode = "group"; // "group" | "full"
 let zMode = "all"; // "all" | "final"
 let showRadarMean = true;
 let showRadarCompare = true;
@@ -1922,9 +1935,23 @@ function buildBaselineContext(list, activeSubjects, stats, p) {
   const n = sorted.length;
   const k20 = Math.max(1, Math.ceil(n * 0.2));
   const k10 = Math.max(1, Math.ceil(n * 0.1));
+  const kCustom = Math.max(1, Math.ceil(n * (customTopPct / 100)));
   const top20Cutoff = sorted[k20 - 1]?.tf ?? stats.tf.mean;
   const top20Stats = buildContextStats(sorted.slice(0, k20), activeSubjects);
   const top10Stats = buildContextStats(sorted.slice(0, k10), activeSubjects);
+  const topCustomStats = buildContextStats(sorted.slice(0, kCustom), activeSubjects);
+
+  const refStudent = p || list[0];
+  const fullMax = refStudent ? (getFinalCountingSubjects(refStudent, activeSubjects).reduce((a, b) => a + b.full, 0) || 750) : 750;
+  const fullStats = {};
+  Object.keys(stats).forEach(k => {
+    fullStats[k] = { ...stats[k] };
+  });
+  activeSubjects.forEach(sub => {
+    if (fullStats[sub.id]) fullStats[sub.id] = { ...fullStats[sub.id], mean: sub.full };
+  });
+  if (fullStats.tr) fullStats.tr = { ...fullStats.tr, mean: fullMax };
+  if (fullStats.tf) fullStats.tf = { ...fullStats.tf, mean: fullMax };
 
   let tierKey = baselineMode;
   if (tierKey === "auto") {
@@ -1936,14 +1963,17 @@ function buildBaselineContext(list, activeSubjects, stats, p) {
   const metaMap = {
     all: { key: "all", label: "全班均线", shortLabel: "全班", stats },
     top20: { key: "top20", label: `前20%均线(${k20}人)`, shortLabel: "前20%", stats: top20Stats },
-    top10: { key: "top10", label: `前10%均线(${k10}人)`, shortLabel: "前10%", stats: top10Stats }
+    top10: { key: "top10", label: `前10%均线(${k10}人)`, shortLabel: "前10%", stats: top10Stats },
+    topPct: { key: "topPct", label: `前${customTopPct}%均线(${kCustom}人)`, shortLabel: `前${customTopPct}%`, stats: topCustomStats },
+    full: { key: "full", label: "全科满分", shortLabel: "满分", stats: fullStats }
   };
   const chosen = metaMap[tierKey] || metaMap.all;
   return {
     ...chosen,
     top20Cutoff,
     k20,
-    k10
+    k10,
+    kCustom
   };
 }
 
@@ -2098,6 +2128,12 @@ function renderTopBar(ctx) {
   document.querySelectorAll("[data-base-mode]").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.baseMode === baselineMode);
   });
+  const pctNumEl = document.getElementById("topPctBtnNum");
+  if (pctNumEl) pctNumEl.textContent = String(customTopPct);
+  const pctInpEl = document.getElementById("customTopPctInput");
+  if (pctInpEl && document.activeElement !== pctInpEl) pctInpEl.value = String(customTopPct);
+  const simMeanBtn = document.getElementById("btnSimMeanPreset");
+  if (simMeanBtn) simMeanBtn.textContent = `短板补至${baseline.shortLabel}`;
   const radarMeanBtn = document.getElementById("btnRadarMean");
   if (radarMeanBtn) radarMeanBtn.textContent = `${baseline.shortLabel}基线`;
 
@@ -2878,23 +2914,29 @@ function renderScatterAndDiff(ctx) {
 let simState = {};
 let simSpecs = [];
 
-function renderSimulator(ctx) {
-  const { list, activeSubjects, stats, p } = ctx;
+function renderSimulator(ctx, preserveSimState = false) {
+  const { list, activeSubjects, stats, baseline, p } = ctx;
   document.getElementById("simTitle").textContent = `提分与排名模拟计算器（${dName(p)}）`;
+  document.getElementById("btnSimRangeGroup").classList.toggle("active", simRangeMode === "group");
+  document.getElementById("btnSimRangeFull").classList.toggle("active", simRangeMode === "full");
+
+  const prevSim = preserveSimState ? { ...simState } : {};
 
   // Use raw subjects when a scaled counterpart exists, plus unscaled subjects
   const counting = getFinalCountingSubjects(p, activeSubjects);
   simSpecs = counting.map(sub => {
     const rawSub = sub.isScaled && sub.rawId ? activeSubjects.find(x => x.id === sub.rawId && p.scores[x.id] != null) : null;
+    const rawKey = rawSub ? rawSub.id : sub.id;
     const baseRaw = rawSub ? p.scores[rawSub.id] : p.scores[sub.id];
     const baseFinal = p.scores[sub.id];
-    const stRaw = stats[rawSub ? rawSub.id : sub.id];
+    const stRaw = stats[rawKey];
+    const baseStRaw = baseline.stats[rawKey] || stRaw;
     const mapPairs = rawSub ? buildRawToAssignedMap(list, rawSub.id, sub.id) : null;
-    const minV = Math.max(0, Math.floor(Math.min(stRaw.min, baseRaw) - 5));
-    const maxV = Math.min(sub.full, Math.ceil(Math.max(stRaw.max, baseRaw) + 5));
+    const minV = simRangeMode === "full" ? 0 : Math.max(0, Math.floor(Math.min(stRaw.min, baseRaw) - 5));
+    const maxV = simRangeMode === "full" ? sub.full : Math.min(sub.full, Math.ceil(Math.max(stRaw.max, baseRaw) + 5));
     return {
       key: sub.id,
-      rawKey: rawSub ? rawSub.id : sub.id,
+      rawKey,
       label: rawSub ? rawSub.label : sub.label,
       isScaled: Boolean(rawSub),
       baseRaw,
@@ -2903,20 +2945,24 @@ function renderSimulator(ctx) {
       max: maxV,
       median: stRaw.median,
       mean: Math.round(stRaw.mean),
+      baseTarget: Math.round(baseStRaw.mean),
       mapPairs
     };
   });
 
   simState = {};
-  simSpecs.forEach(sp => { simState[sp.key] = sp.baseRaw; });
+  simSpecs.forEach(sp => {
+    const val = preserveSimState && prevSim[sp.key] != null ? prevSim[sp.key] : sp.baseRaw;
+    simState[sp.key] = Math.max(sp.min, Math.min(sp.max, val));
+  });
 
   const wrap = document.getElementById("simSliders");
   wrap.innerHTML = simSpecs.map(sp => `
     <div class="slider-row">
-      <div class="slider-label">${escHtml(sp.label)}<small>${sp.isScaled ? "按本组曲线赋分" : "1:1 计总分"} · 均${sp.mean}</small></div>
-      <input type="range" min="${sp.min}" max="${sp.max}" step="1" value="${sp.baseRaw}" data-simkey="${escHtml(sp.key)}" aria-label="${escHtml(sp.label)}模拟分数" />
+      <div class="slider-label">${escHtml(sp.label)}<small>${sp.isScaled ? "按本组曲线赋分" : "1:1 计总分"} · ${escHtml(baseline.shortLabel)} ${sp.baseTarget} (${sp.min}~${sp.max})</small></div>
+      <input type="range" min="${sp.min}" max="${sp.max}" step="1" value="${simState[sp.key]}" data-simkey="${escHtml(sp.key)}" aria-label="${escHtml(sp.label)}模拟分数" />
       <div class="num" style="text-align:right;font-size:13px">
-        <strong id="simVal_${escHtml(sp.key)}">${fmtNum(sp.baseRaw)}</strong>
+        <strong id="simVal_${escHtml(sp.key)}">${fmtNum(simState[sp.key])}</strong>
         <span id="simSub_${escHtml(sp.key)}" style="font-size:11px;color:var(--muted)"></span>
       </div>
     </div>
@@ -2929,9 +2975,11 @@ function renderSimulator(ctx) {
     });
   });
 
-  document.querySelectorAll("[data-preset]").forEach(b => b.classList.remove("active"));
-  const resetBtn = document.querySelector('[data-preset="reset"]');
-  if (resetBtn) resetBtn.classList.add("active");
+  if (!preserveSimState) {
+    document.querySelectorAll("[data-preset]").forEach(b => b.classList.remove("active"));
+    const resetBtn = document.querySelector('[data-preset="reset"]');
+    if (resetBtn) resetBtn.classList.add("active");
+  }
   updateSimReadout(ctx);
 }
 
@@ -3772,6 +3820,29 @@ document.querySelectorAll("[data-base-mode]").forEach(btn => {
   });
 });
 
+document.getElementById("customTopPctInput").addEventListener("change", function() {
+  const v = Math.max(1, Math.min(100, Math.round(Number(this.value) || 30)));
+  customTopPct = v;
+  this.value = String(v);
+  baselineMode = "topPct";
+  savePrefs();
+  renderAll();
+});
+
+document.getElementById("btnSimRangeGroup").addEventListener("click", () => {
+  const ctx = getViewContext();
+  if (!ctx.p || simRangeMode === "group") return;
+  simRangeMode = "group";
+  renderSimulator(ctx, true);
+});
+
+document.getElementById("btnSimRangeFull").addEventListener("click", () => {
+  const ctx = getViewContext();
+  if (!ctx.p || simRangeMode === "full") return;
+  simRangeMode = "full";
+  renderSimulator(ctx, true);
+});
+
 document.getElementById("btnSetScatterPrimary").addEventListener("click", () => {
   if (scatterPickedIdx == null) return;
   primaryIdx = scatterPickedIdx;
@@ -3828,10 +3899,15 @@ document.querySelectorAll("[data-preset]").forEach(btn => {
     document.querySelectorAll("[data-preset]").forEach(b => b.classList.remove("active"));
     this.classList.add("active");
     const preset = this.dataset.preset;
+    const needsFullRange = preset === "mean" && simRangeMode !== "full" && simSpecs.some(sp => sp.baseRaw < sp.baseTarget && sp.baseTarget > sp.max);
+    if (needsFullRange) {
+      simRangeMode = "full";
+      renderSimulator(ctx, true);
+    }
     simSpecs.forEach(sp => {
       let target = sp.baseRaw;
       if (preset === "median" && sp.baseRaw < sp.median) target = Math.round(sp.median);
-      if (preset === "mean" && sp.baseRaw < sp.mean) target = Math.round(sp.mean);
+      if (preset === "mean" && sp.baseRaw < sp.baseTarget) target = sp.baseTarget;
       target = Math.max(sp.min, Math.min(sp.max, target));
       simState[sp.key] = target;
       const inp = document.querySelector(`input[data-simkey="${sp.key}"]`);
