@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>班级成绩交互分析器 | 一键导入 · 选人对比 · 匿名排名 · PNG导出</title>
-<link rel="stylesheet" href="./theme.css" />
+<link rel="stylesheet" href="./theme.css?v=20261208c" />
 </head>
 <body>
 
@@ -21,11 +21,10 @@
         </div>
       </div>
       <div class="head-actions">
-        <div class="scope-seg" role="group" aria-label="考试对比范围">
-          <button type="button" class="btn" data-scope="non_chengdu" id="btnScopeNonChengdu">非成七考试</button>
-          <button type="button" class="btn active" data-scope="all" id="btnScopeAll">全部考试</button>
-          <button type="button" class="btn" data-scope="chengdu" id="btnScopeChengdu">仅成七考试</button>
-        </div>
+        <button type="button" class="btn active" id="btnCycleScope" title="点击切换对比范围：非成七 → 全部 → 仅成七">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <span id="cycleScopeText">范围：非成七</span>
+        </button>
         <select id="examQuickSelect" class="exam-quick-select" aria-label="切换考试"></select>
         <button type="button" class="btn" id="btnToggleAnon" aria-pressed="false" title="切换匿名排名展示">匿名：关</button>
         <button type="button" class="btn btn-primary" id="btnExportPng">
@@ -380,6 +379,7 @@
           <span class="sec-note" id="trendLoadNote" style="margin-left:8px"></span>
         </div>
         <div class="btn-group">
+          <button type="button" class="btn btn-sm active" id="btnTrendCycleScope" title="点击循环切换：非成七 → 全部 → 仅成七">范围：非成七</button>
           <button type="button" class="btn btn-sm" id="btnTrendSelectAll">全选所有考试</button>
           <button type="button" class="btn btn-sm" id="btnTrendSelectRecent3">仅选近 3 场</button>
         </div>
@@ -393,12 +393,16 @@
       <div class="card" style="margin-bottom:14px">
         <div class="toolbar">
           <div>
-            <strong style="font-size:14px" id="trendChartTitle">历次考试班排与位次走势</strong>
+            <strong style="font-size:14.5px" id="trendChartTitle">历次考试总分分数走势</strong>
             <span class="sec-note" id="trendChartSub" style="margin-left:8px"></span>
           </div>
           <div class="btn-group">
-            <button type="button" class="btn btn-sm active" id="btnTrendModeRank">班排走势</button>
-            <button type="button" class="btn btn-sm" id="btnTrendModePct">前百分比(%)</button>
+            <select id="trendSubjectSelect" class="ctrl-select" style="width:auto;height:30px;font-size:12.5px;font-weight:600" aria-label="选择趋势统计科目"></select>
+            <div class="seg-group">
+              <button type="button" class="btn active" id="btnTrendModeScore">分数走势</button>
+              <button type="button" class="btn" id="btnTrendModeRank">班排走势</button>
+              <button type="button" class="btn" id="btnTrendModePct">前百分比(%)</button>
+            </div>
           </div>
         </div>
         <div class="chart-wrap">
@@ -1395,7 +1399,8 @@ let lastExportUrl = null;
 let examCatalog = [];
 let currentExamId = BUILTIN_EXAM_ID;
 let trendSelectedExamIds = new Set();
-let trendYMode = "rank"; // "rank" | "pct"
+let trendYMode = "score"; // "score" | "rank" | "pct"
+let trendSubjectKey = "total"; // "total" | "rawTotal" | famKey
 let trendLoading = false;
 let examScope = "non_chengdu"; // "non_chengdu" | "all" | "chengdu"
 let homeDrawerStudent = false;
@@ -1883,10 +1888,18 @@ function renderAll() {
   document.getElementById("groupsSec").classList.toggle("hidden", !isGroups);
   document.getElementById("rosterSec").classList.toggle("hidden", !isRoster);
 
-  // Sync drawer button active states & scope buttons
-  document.querySelectorAll("[data-scope]").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.scope === examScope);
-  });
+  // Sync drawer button active states & single cycle scope button
+  const scopeBtn = document.getElementById("btnCycleScope");
+  const scopeTxt = document.getElementById("cycleScopeText");
+  const shortMap = { non_chengdu: "范围：非成七", all: "范围：全部", chengdu: "范围：仅成七" };
+  const curScopeText = shortMap[examScope] || "范围：非成七";
+  if (scopeTxt) scopeTxt.textContent = curScopeText;
+  if (scopeBtn) scopeBtn.classList.toggle("active", examScope !== "all");
+  const tScopeBtn = document.getElementById("btnTrendCycleScope");
+  if (tScopeBtn) {
+    tScopeBtn.textContent = curScopeText;
+    tScopeBtn.classList.toggle("active", examScope !== "all");
+  }
   const btnStu = document.getElementById("btnDrawerStudent");
   if (btnStu) {
     btnStu.classList.toggle("open", homeDrawerStudent || hasP);
@@ -2652,6 +2665,7 @@ function renderTrendTab(ctx) {
     // Best & worst counting subject in this exam
     let bestSub = null, worstSub = null;
     const subMetrics = {};
+    const cmpSubMetrics = {};
     if (stu) {
       const counting = getFinalCountingSubjects(stu, activeSubjects);
       counting.forEach(sub => {
@@ -2667,7 +2681,19 @@ function renderTrendTab(ctx) {
         if (!worstSub || z < worstSub.z) worstSub = { label: sub.shortLabel, z, val, rank: sr };
       });
     }
-    return { item, loaded: true, ds, list, stu, cmpStu, rank, pct, cmpRank, cmpPct, bestSub, worstSub, subMetrics };
+    if (cmpStu) {
+      const counting = getFinalCountingSubjects(cmpStu, activeSubjects);
+      counting.forEach(sub => {
+        const val = cmpStu.scores[sub.id];
+        if (val == null) return;
+        const sr = getGroupRank(cmpStu, sub.id, list);
+        const famKey = sub.isScaled && sub.rawId ? sub.id : (sub.scaledId ? sub.scaledId : sub.id);
+        cmpSubMetrics[famKey] = { val, rank: sr, n: list.length };
+      });
+    }
+    const rawRank = stu && stu.tr != null ? getGroupRank(stu, "tr", list) : null;
+    const cmpRawRank = cmpStu && cmpStu.tr != null ? getGroupRank(cmpStu, "tr", list) : null;
+    return { item, loaded: true, ds, list, stu, cmpStu, rank, pct, cmpRank, cmpPct, rawRank, cmpRawRank, bestSub, worstSub, subMetrics, cmpSubMetrics };
   });
 
   const valid = records.filter(r => r.loaded && r.stu);
@@ -2737,45 +2763,109 @@ function renderTrendTab(ctx) {
     </div>
   `;
 
+  // Populate subject selector for personal trend chart
+  const subjSel = document.getElementById("trendSubjectSelect");
+  const subjOpts = [
+    { key: "total", label: "总分（赋分）" },
+    { key: "rawTotal", label: "总分（原始）" },
+    ...famList.map(f => ({ key: f.key, label: f.label }))
+  ];
+  if (!subjOpts.some(o => o.key === trendSubjectKey)) trendSubjectKey = "total";
+  if (subjSel) {
+    subjSel.innerHTML = subjOpts.map(o => `<option value="${escHtml(o.key)}">${escHtml(o.label)}</option>`).join("");
+    subjSel.value = trendSubjectKey;
+  }
+  const activeSubjLabel = (subjOpts.find(o => o.key === trendSubjectKey) || subjOpts[0]).label;
+
   // Render Trend Line Chart
+  document.getElementById("btnTrendModeScore")?.classList.toggle("active", trendYMode === "score");
   document.getElementById("btnTrendModeRank").classList.toggle("active", trendYMode === "rank");
   document.getElementById("btnTrendModePct").classList.toggle("active", trendYMode === "pct");
   const chartBox = document.getElementById("trendChartBox");
   const chartTip = document.getElementById("trendChartTip");
-  document.getElementById("trendChartSub").textContent = trendYMode === "rank"
-    ? "纵轴为班内名次（第 1 名在最上方）"
-    : "纵轴为班级前百分比（越靠上越靠前，消除人数差异）";
+  const modeTitleMap = { score: "分数走势", rank: "班排走势", pct: "位次百分比走势" };
+  document.getElementById("trendChartTitle").textContent = `历次考试 · ${activeSubjLabel}${modeTitleMap[trendYMode] || "走势"}`;
+  document.getElementById("trendChartSub").textContent = trendYMode === "score"
+    ? "纵轴为得分（越高分越高，默认展示总分，右上角可切换任意单科）"
+    : (trendYMode === "rank"
+      ? "纵轴为班内名次（第 1 名在最上方）"
+      : "纵轴为班级前百分比（越靠上越靠前，消除人数差异）");
+
+  const getMetric = (r, isCmp = false) => {
+    if (!r.loaded) return null;
+    const st = isCmp ? r.cmpStu : r.stu;
+    if (!st) return null;
+    if (trendSubjectKey === "total") {
+      const rk = isCmp ? r.cmpRank : r.rank;
+      const pct = isCmp ? r.cmpPct : r.pct;
+      return { score: st.tf, rank: rk, pct };
+    }
+    if (trendSubjectKey === "rawTotal") {
+      const rk = isCmp ? r.cmpRawRank : r.rawRank;
+      const pct = rk != null ? (rk / r.list.length) * 100 : null;
+      return { score: st.tr, rank: rk, pct };
+    }
+    const sm = isCmp ? r.cmpSubMetrics[trendSubjectKey] : r.subMetrics[trendSubjectKey];
+    if (!sm) return null;
+    return { score: sm.val, rank: sm.rank, pct: sm.rank != null ? (sm.rank / sm.n) * 100 : null };
+  };
+
+  const valOfRec = (r, isCmp = false) => {
+    const m = getMetric(r, isCmp);
+    if (!m) return null;
+    if (trendYMode === "score") return m.score;
+    if (trendYMode === "rank") return m.rank;
+    return m.pct;
+  };
 
   if (records.length < 2) {
     chartBox.innerHTML = "<div class='sec-note'>请至少勾选 2 场考试以绘制走势折线图。</div>";
   } else {
-    const W = 920, H = 260, L = 58, R = 36, T = 26, B = 48;
+    const W = 920, H = 266, L = 58, R = 38, T = 28, B = 48;
     const cw = W - L - R, ch = H - T - B;
-    const maxRank = Math.max(10, ...valid.map(r => Math.max(r.list.length, r.rank || 1, r.cmpRank || 1)));
-    const xOf = idx => records.length === 1 ? L + cw / 2 : L + (idx / (records.length - 1)) * cw;
-    const yOfRank = rk => T + ((rk - 1) / Math.max(1, maxRank - 1)) * ch;
-    const yOfPct = pct => T + (Math.max(0, Math.min(100, pct)) / 100) * ch;
-    const yOfRec = (r, isCmp = false) => {
-      if (trendYMode === "rank") return yOfRank(isCmp ? r.cmpRank : r.rank);
-      return yOfPct(isCmp ? r.cmpPct : r.pct);
+    const padX = records.length > 1 ? 30 : 0;
+    const xOf = idx => records.length === 1 ? L + cw / 2 : L + padX + (idx / (records.length - 1)) * (cw - padX * 2);
+
+    const allVals = records.flatMap(r => [valOfRec(r, false), c ? valOfRec(r, true) : null]).filter(v => v != null && Number.isFinite(v));
+    const maxRank = Math.max(10, ...valid.map(r => Math.max(r.list.length, getMetric(r, false)?.rank || 1, getMetric(r, true)?.rank || 1)));
+
+    let minScore = 0, maxScore = 100;
+    if (trendYMode === "score" && allVals.length) {
+      const lo = Math.min(...allVals);
+      const hi = Math.max(...allVals);
+      const step = (trendSubjectKey === "total" || trendSubjectKey === "rawTotal") ? 10 : 5;
+      minScore = Math.max(0, Math.floor(lo / step) * step - step);
+      maxScore = Math.ceil(hi / step) * step + step;
+      if (maxScore <= minScore) maxScore = minScore + step * 2;
+    }
+
+    const yOfVal = v => {
+      if (trendYMode === "score") return T + ch - ((v - minScore) / Math.max(1, maxScore - minScore)) * ch;
+      if (trendYMode === "rank") return T + ((v - 1) / Math.max(1, maxRank - 1)) * ch;
+      return T + (Math.max(0, Math.min(100, v)) / 100) * ch;
     };
 
     let svg = `<svg class="viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="历次考试走势折线图">`;
-    // Horizontal grid
-    const ticks = trendYMode === "rank"
-      ? [1, Math.round(maxRank * 0.25), Math.round(maxRank * 0.5), Math.round(maxRank * 0.75), maxRank]
-      : [0, 25, 50, 75, 100];
-    ticks.forEach(tv => {
-      const y = trendYMode === "rank" ? yOfRank(tv) : yOfPct(tv);
-      svg += `<line x1="${L}" y1="${y.toFixed(1)}" x2="${W - R}" y2="${y.toFixed(1)}" stroke="#e6ebf2" />`;
-      svg += `<text x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748b">${trendYMode === "rank" ? "第" + tv + "名" : "前" + tv + "%"}</text>`;
+    svg += `<defs><linearGradient id="trAreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563eb" stop-opacity="0.14"/><stop offset="100%" stop-color="#2563eb" stop-opacity="0.01"/></linearGradient></defs>`;
+
+    const ticks = trendYMode === "score"
+      ? [0, 1, 2, 3, 4].map(i => Math.round(minScore + (i / 4) * (maxScore - minScore)))
+      : (trendYMode === "rank"
+        ? [1, Math.round(maxRank * 0.25), Math.round(maxRank * 0.5), Math.round(maxRank * 0.75), maxRank]
+        : [0, 25, 50, 75, 100]);
+
+    ticks.forEach((tv, ti) => {
+      const y = yOfVal(tv);
+      svg += `<line x1="${L}" y1="${y.toFixed(1)}" x2="${W - R}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="${ti === 0 ? "" : "3 3"}" />`;
+      const tLbl = trendYMode === "score" ? `${tv}` : (trendYMode === "rank" ? `第${tv}名` : `前${tv}%`);
+      svg += `<text x="${L - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748b">${tLbl}</text>`;
     });
 
     // X labels
     records.forEach((r, idx) => {
       const x = xOf(idx);
-      const shortT = r.item.title.replace(/\(24-1班\)|（24-1班）|\(1班\)|（1班）/g, "").trim().slice(0, 10);
-      svg += `<text x="${x.toFixed(1)}" y="${H - 22}" text-anchor="middle" font-size="11" font-weight="600" fill="#161615">${escHtml(shortT)}</text>`;
+      const shortT = cleanExamTitle(r.item.title).replace(/\(24-1班\)|（24-1班）|\(1班\)|（1班）/g, "").trim().slice(0, 10);
+      svg += `<text x="${x.toFixed(1)}" y="${H - 22}" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">${escHtml(shortT)}</text>`;
       if (r.item.date) {
         svg += `<text x="${x.toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="10" fill="#64748b">${escHtml(r.item.date.slice(5))}</text>`;
       }
@@ -2785,43 +2875,50 @@ function renderTrendTab(ctx) {
     if (c) {
       let cPath = "";
       records.forEach((r, idx) => {
-        const valOk = r.loaded && (trendYMode === "rank" ? r.cmpRank != null : r.cmpPct != null);
-        if (!valOk) return;
-        const x = xOf(idx), y = yOfRec(r, true);
-        const prevOk = idx > 0 && records[idx - 1].loaded && (trendYMode === "rank" ? records[idx - 1].cmpRank != null : records[idx - 1].cmpPct != null);
+        const v = valOfRec(r, true);
+        if (v == null) return;
+        const x = xOf(idx), y = yOfVal(v);
+        const prevOk = idx > 0 && valOfRec(records[idx - 1], true) != null;
         cPath += `${prevOk ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)} `;
       });
       if (cPath) svg += `<path d="${cPath}" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="5 3" />`;
       records.forEach((r, idx) => {
-        const valOk = r.loaded && (trendYMode === "rank" ? r.cmpRank != null : r.cmpPct != null);
-        if (!valOk) return;
-        const x = xOf(idx), y = yOfRec(r, true);
+        const v = valOfRec(r, true);
+        if (v == null) return;
+        const x = xOf(idx), y = yOfVal(v);
         svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#d97706" stroke="#ffffff" stroke-width="1.5" />`;
       });
     }
 
-    // Primary line
+    // Primary area + line
     let pPath = "";
+    let firstX = null, lastX = null;
     records.forEach((r, idx) => {
-      const valOk = r.loaded && (trendYMode === "rank" ? r.rank != null : r.pct != null);
-      if (!valOk) return;
-      const x = xOf(idx), y = yOfRec(r, false);
-      const prevOk = idx > 0 && records[idx - 1].loaded && (trendYMode === "rank" ? records[idx - 1].rank != null : records[idx - 1].pct != null);
+      const v = valOfRec(r, false);
+      if (v == null) return;
+      const x = xOf(idx), y = yOfVal(v);
+      if (firstX == null) firstX = x;
+      lastX = x;
+      const prevOk = idx > 0 && valOfRec(records[idx - 1], false) != null;
       pPath += `${prevOk ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)} `;
     });
-    if (pPath) svg += `<path d="${pPath}" fill="none" stroke="#2563eb" stroke-width="2.5" />`;
+    if (trendYMode === "score" && pPath && firstX != null && lastX != null && firstX !== lastX) {
+      const baseLineY = T + ch;
+      svg += `<path d="${pPath} L${lastX.toFixed(1)},${baseLineY.toFixed(1)} L${firstX.toFixed(1)},${baseLineY.toFixed(1)} Z" fill="url(#trAreaGrad)" />`;
+    }
+    if (pPath) svg += `<path d="${pPath}" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round" />`;
 
     records.forEach((r, idx) => {
       const x = xOf(idx);
-      const valOk = r.loaded && (trendYMode === "rank" ? r.rank != null : r.pct != null);
-      if (!valOk) {
+      const v = valOfRec(r, false);
+      if (v == null) {
         svg += `<text x="${x.toFixed(1)}" y="${T + ch / 2}" text-anchor="middle" font-size="11" fill="#94a3b8">${r.loaded ? "缺考" : "加载中"}</text>`;
         return;
       }
-      const y = yOfRec(r, false);
-      const label = trendYMode === "rank" ? `班${r.rank}` : `前${r.pct.toFixed(0)}%`;
+      const y = yOfVal(v);
+      const label = trendYMode === "score" ? `${fmtNum(v)}` : (trendYMode === "rank" ? `班${v}` : `前${v.toFixed(0)}%`);
       svg += `<circle class="tr-dot" data-ridx="${idx}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="#2563eb" stroke="#ffffff" stroke-width="2" style="cursor:pointer" />`;
-      svg += `<text x="${x.toFixed(1)}" y="${(y - 10).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#2563eb" paint-order="stroke" stroke="#ffffff" stroke-width="3">${label}</text>`;
+      svg += `<text x="${x.toFixed(1)}" y="${(y - 11).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8" paint-order="stroke" stroke="#ffffff" stroke-width="3.5">${label}</text>`;
     });
 
     svg += "</svg>";
@@ -5207,6 +5304,19 @@ document.getElementById("btnTrendSelectRecent3").addEventListener("click", () =>
   ensureTrendExamsLoaded().then(() => renderTrendTab(getViewContext()));
   renderTrendTab(getViewContext());
 });
+document.getElementById("btnTrendCycleScope")?.addEventListener("click", () => {
+  const order = ["non_chengdu", "all", "chengdu"];
+  const next = order[(order.indexOf(examScope) + 1) % order.length];
+  applyExamScope(next);
+});
+document.getElementById("trendSubjectSelect")?.addEventListener("change", e => {
+  trendSubjectKey = e.target.value || "total";
+  renderTrendTab(getViewContext());
+});
+document.getElementById("btnTrendModeScore")?.addEventListener("click", () => {
+  trendYMode = "score";
+  renderTrendTab(getViewContext());
+});
 document.getElementById("btnTrendModeRank").addEventListener("click", () => {
   trendYMode = "rank";
   renderTrendTab(getViewContext());
@@ -5304,10 +5414,10 @@ document.getElementById("pngModal").addEventListener("click", e => {
   if (e.target === e.currentTarget) e.currentTarget.classList.remove("open");
 });
 
-document.querySelectorAll("[data-scope]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    applyExamScope(btn.dataset.scope);
-  });
+document.getElementById("btnCycleScope")?.addEventListener("click", () => {
+  const order = ["non_chengdu", "all", "chengdu"];
+  const next = order[(order.indexOf(examScope) + 1) % order.length];
+  applyExamScope(next);
 });
 
 document.getElementById("btnDrawerStudent")?.addEventListener("click", () => {
