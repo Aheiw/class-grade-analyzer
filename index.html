@@ -2336,14 +2336,16 @@ function renderTopBar(ctx) {
 
   const examSel = document.getElementById("examSelect");
   if (examSel) {
-    const remoteItems = examCatalog.filter(x => x.source !== "local");
-    const localItems = examCatalog.filter(x => x.source === "local");
+    const byDateDesc = (a, b) => (b.date || "").localeCompare(a.date || "");
+    const remoteItems = examCatalog.filter(x => x.source !== "local").sort(byDateDesc);
+    const localItems = examCatalog.filter(x => x.source === "local").sort(byDateDesc);
+    const fmtOpt = x => `${x.date ? x.date + " · " : ""}${x.title} (${x.studentCount || "-"}人)`;
     let optsHtml = "";
     if (remoteItems.length) {
-      optsHtml += `<optgroup label="内置 / 线上考试">${remoteItems.map(x => `<option value="${escHtml(x.id)}">${escHtml(x.title)} (${x.studentCount || "-"}人)</option>`).join("")}</optgroup>`;
+      optsHtml += `<optgroup label="内置 / 线上考试（最新在前）">${remoteItems.map(x => `<option value="${escHtml(x.id)}">${escHtml(fmtOpt(x))}</option>`).join("")}</optgroup>`;
     }
     if (localItems.length) {
-      optsHtml += `<optgroup label="本地导入历史">${localItems.map(x => `<option value="${escHtml(x.id)}">${escHtml(x.title)} (${x.studentCount || "-"}人)</option>`).join("")}</optgroup>`;
+      optsHtml += `<optgroup label="本地导入历史">${localItems.map(x => `<option value="${escHtml(x.id)}">${escHtml(fmtOpt(x))}</option>`).join("")}</optgroup>`;
     }
     examSel.innerHTML = optsHtml;
     examSel.value = currentExamId;
@@ -2646,10 +2648,11 @@ function renderExamTrendStrip(ctx) {
     strip.classList.add("hidden");
     return;
   }
+  matches.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
   strip.classList.remove("hidden");
   strip.innerHTML = `<span style="font-size:12px;font-weight:600;color:var(--muted)">历次考试对比：</span>` +
     matches.map(m => `<button type="button" class="trend-chip ${m.id === currentExamId ? "current" : ""}" data-trend-exam="${escHtml(m.id)}">
-      <strong>${escHtml(m.title.slice(0, 14))}</strong>
+      <strong>${m.date ? escHtml(m.date.slice(5)) + " " : ""}${escHtml(m.title.slice(0, 12))}</strong>
       <span class="num">${fmtNum(m.tf)}分 · 班${m.rank ?? "-"}/${m.total}</span>
     </button>`).join("");
   strip.querySelectorAll("[data-trend-exam]").forEach(btn => {
@@ -4547,7 +4550,7 @@ document.getElementById("btnModalResetDefault").addEventListener("click", async 
             file: ex.file,
             studentCount: ex.studentCount || null,
             dataset: null
-          }));
+          })).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
           preferredOnlineId = manifest.defaultExamId || onlineEntries[0].id;
         }
       }
