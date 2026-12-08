@@ -22,8 +22,8 @@
       </div>
       <div class="head-actions">
         <div class="scope-seg" role="group" aria-label="考试对比范围">
-          <button type="button" class="btn active" data-scope="non_chengdu" id="btnScopeNonChengdu">非成七考试</button>
-          <button type="button" class="btn" data-scope="all" id="btnScopeAll">全部考试</button>
+          <button type="button" class="btn" data-scope="non_chengdu" id="btnScopeNonChengdu">非成七考试</button>
+          <button type="button" class="btn active" data-scope="all" id="btnScopeAll">全部考试</button>
           <button type="button" class="btn" data-scope="chengdu" id="btnScopeChengdu">仅成七考试</button>
         </div>
         <select id="examQuickSelect" class="exam-quick-select" aria-label="切换考试"></select>
@@ -5577,8 +5577,9 @@ async function resetToBuiltin() {
     }
   }
 
-  // Default scope: non-Chengdu exams
-  applyExamScope("non_chengdu", true);
+  // Default scope matches the latest exam's category (Chengdu vs non-Chengdu)
+  const defaultScope = isChengduExam(targetEntry) ? "chengdu" : "non_chengdu";
+  applyExamScope(defaultScope, true);
 
   const urlTab = new URLSearchParams(location.search).get("tab");
   if (["overview", "groups", "trend", "simulator", "roster"].includes(urlTab)) {
