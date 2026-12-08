@@ -2662,7 +2662,7 @@ function renderTrendTab(ctx) {
     const cmpRank = cmpStu ? getGroupRank(cmpStu, "tf", list) : null;
     const cmpPct = cmpRank != null ? (cmpRank / list.length) * 100 : null;
 
-    // Best & worst counting subject in this exam
+    // Best & worst counting subject in this exam (using final/assigned score to measure true drag-down)
     let bestSub = null, worstSub = null;
     const subMetrics = {};
     const cmpSubMetrics = {};
@@ -2672,13 +2672,21 @@ function renderTrendTab(ctx) {
         const val = stu.scores[sub.id];
         const st = stats[sub.id];
         if (val == null || !st) return;
+        const rawVal = (sub.isScaled && sub.rawId && stu.scores[sub.rawId] != null) ? stu.scores[sub.rawId] : null;
+        const diffMean = Math.round((val - st.mean) * 10) / 10;
         const z = (val - st.mean) / Math.max(0.5, st.sd);
         const sr = getGroupRank(stu, sub.id, list);
+        const cleanLbl = sub.shortLabel.replace(/\(原始\)|\(赋分\)|[原赋]$/g, "");
         // Normalize subject group key so 化学(原始) and 化学(赋分) map smoothly per subject
         const famKey = sub.isScaled && sub.rawId ? sub.id : (sub.scaledId ? sub.scaledId : sub.id);
-        subMetrics[famKey] = { label: sub.shortLabel.replace(/[原赋]$/, ""), val, full: sub.full, z, rank: sr, n: list.length, rawSub: sub };
-        if (!bestSub || z > bestSub.z) bestSub = { label: sub.shortLabel, z, val, rank: sr };
-        if (!worstSub || z < worstSub.z) worstSub = { label: sub.shortLabel, z, val, rank: sr };
+        subMetrics[famKey] = { label: cleanLbl, val, rawVal, diffMean, full: sub.full, z, rank: sr, n: list.length, rawSub: sub };
+        // Best = highest positive gain over class mean (using assigned score); Worst = largest negative drag-down
+        if (!bestSub || diffMean > bestSub.diffMean || (diffMean === bestSub.diffMean && z > bestSub.z)) {
+          bestSub = { label: cleanLbl, val, rawVal, diffMean, z, rank: sr };
+        }
+        if (!worstSub || diffMean < worstSub.diffMean || (diffMean === worstSub.diffMean && z < worstSub.z)) {
+          worstSub = { label: cleanLbl, val, rawVal, diffMean, z, rank: sr };
+        }
       });
     }
     if (cmpStu) {
@@ -2927,10 +2935,19 @@ function renderTrendTab(ctx) {
       el.addEventListener("mousemove", e => {
         const r = records[Number(el.dataset.ridx)];
         if (!r || !r.stu) return;
-        let html = `<strong>${escHtml(r.item.title)}</strong>${r.item.date ? " (" + escHtml(r.item.date) + ")" : ""}`;
-        html += `<br>${escHtml(dName(p))}：${fmtNum(r.stu.tf)}分 · 班排 ${r.rank}/${r.list.length}（前${r.pct.toFixed(1)}%）`;
+        const pm = getMetric(r, false);
+        const pSubRaw = (trendSubjectKey !== "total" && trendSubjectKey !== "rawTotal") ? r.subMetrics[trendSubjectKey]?.rawVal : null;
+        let html = `<strong>${escHtml(cleanExamTitle(r.item.title))}</strong>${r.item.date ? " (" + escHtml(r.item.date) + ")" : ""}`;
+        if (pm) {
+          const rawPart = pSubRaw != null ? `（原${fmtNum(pSubRaw)}）` : "";
+          html += `<br>${escHtml(dName(p))} · ${escHtml(activeSubjLabel)}：<strong>${fmtNum(pm.score)}分</strong>${rawPart} · 班排 ${pm.rank ?? "-"}/${r.list.length}`;
+        }
+        if (trendSubjectKey !== "total") {
+          html += `<br><span style="opacity:0.8">总分：${fmtNum(r.stu.tf)}分 · 班排 ${r.rank}/${r.list.length}</span>`;
+        }
         if (c && r.cmpStu) {
-          html += `<br>${escHtml(dName(c))}：${fmtNum(r.cmpStu.tf)}分 · 班排 ${r.cmpRank}/${r.list.length}`;
+          const cm = getMetric(r, true);
+          if (cm) html += `<br>${escHtml(dName(c))} · ${escHtml(activeSubjLabel)}：${fmtNum(cm.score)}分 · 班排 ${cm.rank ?? "-"}/${r.list.length}`;
         }
         showTip(chartTip, chartBox.parentElement, e.clientX, e.clientY, html);
       });
@@ -2943,7 +2960,7 @@ function renderTrendTab(ctx) {
   const hmTbody = document.querySelector("#trendHeatmapTable tbody");
   hmThead.innerHTML = `<tr>
     <th>科目</th>
-    ${records.map(r => `<th class="c">${r.item.date ? escHtml(r.item.date.slice(5)) + "<br>" : ""}${escHtml(r.item.title.replace(/\(24-1班\)|（24-1班）|\(1班\)|（1班）/g, "").trim().slice(0, 8))}</th>`).join("")}
+    ${records.map(r => `<th class="c">${r.item.date ? escHtml(r.item.date.slice(5)) + "<br>" : ""}${escHtml(cleanExamTitle(r.item.title).replace(/\(24-1班\)|（24-1班）|\(1班\)|（1班）/g, "").trim().slice(0, 8))}</th>`).join("")}
     <th class="r">均值 Z</th>
     <th class="r">波动极差</th>
   </tr>`;
@@ -2957,7 +2974,8 @@ function renderTrendTab(ctx) {
         const m = r.subMetrics[fam.key];
         if (!m) return `<td class="c" style="color:var(--muted)">-</td>`;
         const cls = m.z >= 0.8 ? "hm-strong" : (m.z >= 0.15 ? "hm-good" : (m.z <= -1.0 ? "hm-bad" : (m.z <= -0.3 ? "hm-warn" : "hm-mid")));
-        return `<td><div class="hm-cell ${cls} num" title="Z=${m.z >= 0 ? "+" : ""}${m.z.toFixed(2)}">${fmtNum(m.val)} <small>(班${m.rank ?? "-"})</small></div></td>`;
+        const rawTxt = m.rawVal != null ? ` <small style="opacity:0.78">原${fmtNum(m.rawVal)}</small>` : "";
+        return `<td><div class="hm-cell ${cls} num" title="赋分/得分 ${fmtNum(m.val)}${m.rawVal != null ? " · 原始分 " + fmtNum(m.rawVal) : ""} · 较班均 ${m.diffMean >= 0 ? "+" : ""}${m.diffMean.toFixed(1)} · Z=${m.z >= 0 ? "+" : ""}${m.z.toFixed(2)}"><strong>${fmtNum(m.val)}</strong>${rawTxt} <small>(班${m.rank ?? "-"})</small></div></td>`;
       }).join("")}
       <td class="r num" style="color:${zCol};font-weight:700">${fam.avgZ >= 0 ? "+" : ""}${fam.avgZ.toFixed(2)}</td>
       <td class="r num">${fam.swing} 名</td>
@@ -2998,15 +3016,21 @@ function renderTrendTab(ctx) {
     }
     prevRank = r.rank;
     const isCur = r.item.id === currentExamId;
+    const fmtSubTag = (sub, cls) => {
+      if (!sub) return "-";
+      const rawStr = sub.rawVal != null ? `原${fmtNum(sub.rawVal)} · ` : "";
+      const diffStr = `较均${sub.diffMean >= 0 ? "+" : ""}${sub.diffMean.toFixed(1)}`;
+      return `<span class="tag ${cls} num" title="${escHtml(sub.label)} 得分 ${fmtNum(sub.val)}${sub.rawVal != null ? "（原始分 " + fmtNum(sub.rawVal) + "）" : ""} · ${diffStr} · 班排 ${sub.rank}">${escHtml(sub.label)} <strong>${fmtNum(sub.val)}</strong> <small>(${rawStr}${diffStr} · 班${sub.rank})</small></span>`;
+    };
     return `<tr class="${isCur ? "row-primary" : ""}">
       <td class="num">${escHtml(r.item.date || "-")}</td>
-      <td><strong>${escHtml(r.item.title)}</strong>${isCur ? ' <span class="tag primary">当前</span>' : ""}</td>
+      <td><strong>${escHtml(cleanExamTitle(r.item.title))}</strong>${isCur ? ' <span class="tag primary">当前</span>' : ""}</td>
       <td class="r num"><strong>${fmtNum(r.stu.tf)}</strong>${r.ds.hasAssignedTotal ? ` <small style="color:var(--muted)">(原${fmtNum(r.stu.tr)})</small>` : ""}</td>
       <td class="r num"><strong>${r.rank ?? "-"}</strong> / ${r.list.length}</td>
       <td class="r num" style="color:${deltaCol};font-weight:700">${deltaTxt}</td>
       <td class="r num">${r.stu.tfs ?? "-"}</td>
-      <td>${r.bestSub ? `<span class="tag good">${escHtml(r.bestSub.label)} (班${r.bestSub.rank})</span>` : "-"}</td>
-      <td>${r.worstSub ? `<span class="tag bad">${escHtml(r.worstSub.label)} (班${r.worstSub.rank})</span>` : "-"}</td>
+      <td>${fmtSubTag(r.bestSub, "good")}</td>
+      <td>${fmtSubTag(r.worstSub, "bad")}</td>
       <td class="c"><button type="button" class="btn btn-sm ${isCur ? "active" : ""}" data-trend-jump="${escHtml(r.item.id)}">${isCur ? "当前场" : "查看该场"}</button></td>
     </tr>`;
   }).join("");
@@ -3990,7 +4014,7 @@ function renderRadarChart(ctx) {
     const mv = stMap[sub.id].mean;
     const cv = c && c.scores[sub.id] != null ? c.scores[sub.id] : null;
     return {
-      label: `${sub.shortLabel}(${sub.full})`,
+      label: `${sub.shortLabel.replace(/\(原始\)|\(赋分\)|[原赋]$/g, "")}(${sub.full})`,
       pRate: pv / sub.full,
       mRate: mv / sub.full,
       cRate: cv != null ? cv / sub.full : null
@@ -4518,7 +4542,8 @@ function renderRosterTable(ctx) {
     ${dataset.hasAssignedTotal ? `<th class="r sortable" data-sort="tr">原始总分${sortArrow("tr")}</th><th class="r sortable" data-sort="gainTot">增益${sortArrow("gainTot")}</th>` : ""}
     ${displaySubjects.map(sub => {
       const hasSc = scaledPairMap.has(sub.id);
-      const label = hasSc ? `${sub.shortLabel.replace("原", "")}(原/赋)` : sub.shortLabel;
+      const cleanSub = sub.shortLabel.replace(/\(原始\)|\(赋分\)|[原赋]$/g, "");
+      const label = hasSc ? `${cleanSub}(原/赋)` : cleanSub;
       const sortKey = hasSc ? scaledPairMap.get(sub.id) : sub.id;
       return `<th class="r sortable" data-sort="sub:${escHtml(sortKey)}">${escHtml(label)}${sortArrow("sub:" + sortKey)}</th>`;
     }).join("")}
@@ -4885,7 +4910,7 @@ function generateSummaryPngDataUrl() {
     const rcy = chartsY + Math.round(chartH * 0.52);
     const rMax = Math.min(rightW, chartH) * 0.30;
     const dims = subjsRadar.map(sub => ({
-      label: `${sub.shortLabel}(${sub.full})`,
+      label: `${sub.shortLabel.replace(/\(原始\)|\(赋分\)|[原赋]$/g, "")}(${sub.full})`,
       pRate: p.scores[sub.id] / sub.full,
       mRate: stMap[sub.id].mean / sub.full,
       cRate: c && c.scores[sub.id] != null ? c.scores[sub.id] / sub.full : null
