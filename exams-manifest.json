@@ -11,7 +11,7 @@
     },
     {
       "id": "exam_gaosan_banqi",
-      "title": "高三半期考试 (24-1班)",
+      "title": "成都七中高三半期考试 (24-1班)",
       "date": "2026-11-22",
       "file": "./exams/gaosan-banqi.json",
       "studentCount": 57,
@@ -19,7 +19,7 @@
     },
     {
       "id": "exam_gaosan_oct",
-      "title": "高三10月小练习 (24-1班)",
+      "title": "成都七中高三10月小练习 (24-1班)",
       "date": "2026-10-11",
       "file": "./exams/gaosan-oct.json",
       "studentCount": 58,

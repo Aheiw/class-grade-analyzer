@@ -21,6 +21,11 @@
         </div>
       </div>
       <div class="head-actions">
+        <div class="scope-seg" role="group" aria-label="考试对比范围">
+          <button type="button" class="btn active" data-scope="non_chengdu" id="btnScopeNonChengdu">非成七考试</button>
+          <button type="button" class="btn" data-scope="all" id="btnScopeAll">全部考试</button>
+          <button type="button" class="btn" data-scope="chengdu" id="btnScopeChengdu">仅成七考试</button>
+        </div>
         <select id="examQuickSelect" class="exam-quick-select" aria-label="切换考试"></select>
         <button type="button" class="btn" id="btnToggleAnon" aria-pressed="false" title="切换匿名排名展示">匿名：关</button>
         <button type="button" class="btn btn-primary" id="btnExportPng">
@@ -44,7 +49,7 @@
 </header>
 
 <div class="wrap">
-  <div class="perspective-bar">
+  <div class="perspective-bar hidden" id="perspectiveBar">
     <div class="controls-grid" id="controlsGrid">
       <div class="field hidden" id="classFilterField">
         <label for="classSelect">班级筛选</label>
@@ -67,6 +72,60 @@
       </div>
     </div>
   </div>
+
+  <section class="spotlight-sec" id="homeSpotlightSec" aria-label="本场最强与进退步榜单">
+    <div class="top5-card">
+      <div class="toolbar" style="margin-bottom:10px">
+        <div>
+          <span class="toolbar-title">本场最强 Top 5</span>
+          <span class="sec-note" id="homeTop5Note" style="margin-left:8px">点击任意同学可展开个人深度诊断</span>
+        </div>
+        <span class="tag primary" id="homeScopeBadge">仅桂林市考试</span>
+      </div>
+      <div class="top5-grid" id="homeTop5Grid"></div>
+    </div>
+
+    <div class="duel-grid">
+      <div class="star-card star-up">
+        <div class="toolbar" style="margin-bottom:10px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="toolbar-title">进步之星 Top 3</span>
+            <span class="star-slogan">！？强强？！</span>
+          </div>
+          <span class="sec-note" id="homeUpNote"></span>
+        </div>
+        <div class="star-list" id="homeUpTop3"></div>
+        <div class="star-more-box hidden" id="homeUpMoreWrap">
+          <button type="button" class="btn btn-sm" id="btnToggleHomeUpAll">展开全部进步名单</button>
+          <div class="table-wrap hidden" id="homeUpAllBox" style="margin-top:10px"></div>
+        </div>
+      </div>
+
+      <div class="star-card star-down">
+        <div class="toolbar" style="margin-bottom:10px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="toolbar-title">退步之星 Top 3</span>
+            <span class="star-slogan">！？弱弱？！</span>
+          </div>
+          <span class="sec-note" id="homeDownNote"></span>
+        </div>
+        <div class="star-list" id="homeDownTop3"></div>
+        <div class="star-more-box hidden" id="homeDownMoreWrap">
+          <button type="button" class="btn btn-sm" id="btnToggleHomeDownAll">展开全部退步名单</button>
+          <div class="table-wrap hidden" id="homeDownAllBox" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-bar" id="homeDrawerBar">
+      <span style="font-size:12.5px;font-weight:600;color:var(--muted)">按需查看更多数据：</span>
+      <div class="btn-group">
+        <button type="button" class="drawer-toggle-btn" id="btnDrawerStudent">▸ 选人查个人诊断</button>
+        <button type="button" class="drawer-toggle-btn" id="btnDrawerSummary">▸ 全班指标与各科均分</button>
+        <button type="button" class="drawer-toggle-btn" id="btnDrawerCharts">▸ 全班走势与统计图表</button>
+      </div>
+    </div>
+  </section>
 
   <section class="section" id="classExamTrendSec" style="margin-top:0;margin-bottom:14px" aria-label="历次考试全班平均分走势与切换">
     <div class="card" style="padding:12px 16px">
@@ -378,11 +437,12 @@
     <div class="card" id="classProgressCard">
       <div class="toolbar">
         <div>
-          <strong style="font-size:14px">全班跨考进步榜与进步之星</strong>
+          <strong style="font-size:14.5px">全班跨考进退步榜 · ！？强强？！ & ！？弱弱？！</strong>
           <span class="sec-note" id="classProgressNote" style="margin-left:8px"></span>
         </div>
       </div>
       <div class="kpi-grid" id="progressStarGrid" style="margin-bottom:12px"></div>
+      <div id="regressStarSection" class="hidden" style="margin-bottom:14px"></div>
       <div class="table-wrap">
         <table id="classProgressTable">
           <thead></thead>
@@ -1337,6 +1397,12 @@ let currentExamId = BUILTIN_EXAM_ID;
 let trendSelectedExamIds = new Set();
 let trendYMode = "rank"; // "rank" | "pct"
 let trendLoading = false;
+let examScope = "non_chengdu"; // "non_chengdu" | "all" | "chengdu"
+let homeDrawerStudent = false;
+let homeDrawerSummary = false;
+let homeDrawerCharts = false;
+let homeUpExpanded = false;
+let homeDownExpanded = false;
 let groupYMode = "rank"; // "rank" | "diff" | "assigned" | "raw"
 let groupMatrixMode = "assigned"; // "assigned" | "diff" | "raw"
 let groupVisibleIds = null; // Set<string> | null (null = auto top3 + myGroup)
@@ -1349,6 +1415,84 @@ function cleanExamTitle(raw) {
   s = s.replace(/^总分\([^)]+\)_学生成绩\([^)]+\)_/i, "");
   s = s.replace(/^\d{8,12}/, "");
   return s.trim() || String(raw || "成绩交互分析");
+}
+
+function isChengduExam(item) {
+  return /成都|成七/.test(item?.title || "");
+}
+
+function getScopedExams(scope = examScope) {
+  const ordered = examCatalog.slice().sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  if (scope === "non_chengdu") {
+    const list = ordered.filter(x => !isChengduExam(x));
+    return list.length ? list : ordered;
+  }
+  if (scope === "chengdu") {
+    const cd = ordered.filter(x => isChengduExam(x));
+    return cd.length ? cd : ordered;
+  }
+  return ordered;
+}
+
+function getScopeLabel(scope = examScope) {
+  if (scope === "non_chengdu") return "非成七考试";
+  if (scope === "chengdu") return "仅成七考试";
+  return "全部考试";
+}
+
+async function applyExamScope(scope, silent = false) {
+  examScope = ["non_chengdu", "all", "chengdu"].includes(scope) ? scope : "non_chengdu";
+  const scoped = getScopedExams(examScope);
+  trendSelectedExamIds = new Set(scoped.map(x => x.id));
+  if (!silent) {
+    if (scoped.length && !scoped.some(x => x.id === currentExamId)) {
+      await switchToExam(scoped[scoped.length - 1].id);
+    }
+    ensureTrendExamsLoaded().then(() => renderAll());
+    renderAll();
+  }
+}
+
+function computeExamRankShift(prevDs, curDs) {
+  const prevList = prevDs && Array.isArray(prevDs.students) ? prevDs.students : [];
+  const curList = curDs && Array.isArray(curDs.students) ? curDs.students : [];
+  const hasPrevSchool = prevList.some(s => s.tfs != null && Number.isFinite(s.tfs));
+  const hasCurSchool = curList.some(s => s.tfs != null && Number.isFinite(s.tfs));
+  const useSchool = hasPrevSchool && hasCurSchool;
+  const rankBasisLabel = useSchool ? "年级排名" : "班级排名";
+  const rankPrefix = useSchool ? "校" : "班";
+
+  const prevMap = new Map();
+  prevList.forEach(s => {
+    const rk = useSchool && s.tfs != null && Number.isFinite(s.tfs) ? s.tfs : getGroupRank(s, "tf", prevList);
+    prevMap.set(canonName(s.name), { s, rank: rk });
+  });
+
+  const allRows = [];
+  curList.forEach(s => {
+    const f = prevMap.get(canonName(s.name));
+    if (!f || f.rank == null) return;
+    const curRank = useSchool && s.tfs != null && Number.isFinite(s.tfs) ? s.tfs : getGroupRank(s, "tf", curList);
+    if (curRank == null) return;
+    const rankGain = f.rank - curRank; // >0 improved, <0 regressed
+    const scoreGain = Math.round(((s.tf ?? 0) - (f.s.tf ?? 0)) * 10) / 10;
+    const grp = getStudentGroup(s.name);
+    allRows.push({
+      s,
+      firstRank: f.rank,
+      lastRank: curRank,
+      rankGain,
+      firstTf: f.s.tf,
+      lastTf: s.tf,
+      scoreGain,
+      grp
+    });
+  });
+
+  const improved = allRows.filter(r => r.rankGain > 0).sort((a, b) => b.rankGain - a.rankGain || b.scoreGain - a.scoreGain);
+  const regressed = allRows.filter(r => r.rankGain < 0).sort((a, b) => a.rankGain - b.rankGain || a.scoreGain - b.scoreGain);
+  const sortedAll = allRows.slice().sort((a, b) => b.rankGain - a.rankGain || b.scoreGain - a.scoreGain);
+  return { useSchool, rankBasisLabel, rankPrefix, improved, regressed, allRows: sortedAll };
 }
 
 function loadLocalArchive() {
@@ -1711,18 +1855,26 @@ function renderAll() {
   const isGroups = activeTab === "groups";
   const isRoster = activeTab === "roster";
 
-  document.getElementById("classExamTrendSec").classList.toggle("hidden", !isOverview);
-  document.getElementById("kpiGrid").classList.toggle("hidden", !isOverview);
-  document.getElementById("scoreOverviewSec").classList.toggle("hidden", !isOverview);
+  const showPerspective = hasP || homeDrawerStudent || isSim || isTrend;
+  document.getElementById("perspectiveBar")?.classList.toggle("hidden", !showPerspective);
+  document.getElementById("homeSpotlightSec")?.classList.toggle("hidden", !isOverview);
+
+  const showSummary = isOverview && (hasP || homeDrawerSummary);
+  const showCharts = isOverview && homeDrawerCharts;
+  const showScatter = isOverview && (homeDrawerCharts || hasP);
+
+  document.getElementById("classExamTrendSec").classList.toggle("hidden", !showCharts);
+  document.getElementById("kpiGrid").classList.toggle("hidden", !showSummary);
+  document.getElementById("scoreOverviewSec").classList.toggle("hidden", !showSummary);
   document.getElementById("personalChartsSec").classList.toggle("hidden", !isOverview || !hasP);
   document.getElementById("personalAnalysisBody").classList.toggle("hidden", !showDetails);
   document.getElementById("baselineGateHint").classList.toggle("hidden", showDetails);
   document.getElementById("baselinePickerTitle").textContent = showDetails
     ? `各科偏离度、得分率与拖后腿诊断（当前基线：${ctx.baseline.label}）`
     : `请先为 ${dName(ctx.p)} 选择对比基线`;
-  document.getElementById("classDiagSec").classList.toggle("hidden", !isOverview || hasP);
+  document.getElementById("classDiagSec").classList.toggle("hidden", !showCharts || hasP);
   document.getElementById("subjTableSec").classList.toggle("hidden", !isOverview || !showDetails);
-  document.getElementById("scatterAndDiffSec").classList.toggle("hidden", !isOverview);
+  document.getElementById("scatterAndDiffSec").classList.toggle("hidden", !showScatter);
   document.getElementById("simEmptySec").classList.toggle("hidden", !isSim || showDetails);
   document.getElementById("simSec").classList.toggle("hidden", !isSim || !showDetails);
   document.getElementById("trendEmptySec").classList.add("hidden");
@@ -1730,6 +1882,26 @@ function renderAll() {
   document.getElementById("trendPersonalArea").classList.toggle("hidden", !isTrend || !hasP);
   document.getElementById("groupsSec").classList.toggle("hidden", !isGroups);
   document.getElementById("rosterSec").classList.toggle("hidden", !isRoster);
+
+  // Sync drawer button active states & scope buttons
+  document.querySelectorAll("[data-scope]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.scope === examScope);
+  });
+  const btnStu = document.getElementById("btnDrawerStudent");
+  if (btnStu) {
+    btnStu.classList.toggle("open", homeDrawerStudent || hasP);
+    btnStu.textContent = (homeDrawerStudent || hasP) ? "▾ 收起选人栏" : "▸ 选人查个人诊断";
+  }
+  const btnSum = document.getElementById("btnDrawerSummary");
+  if (btnSum) {
+    btnSum.classList.toggle("open", homeDrawerSummary);
+    btnSum.textContent = homeDrawerSummary ? "▾ 收起全班指标与均分" : "▸ 全班指标与各科均分";
+  }
+  const btnCh = document.getElementById("btnDrawerCharts");
+  if (btnCh) {
+    btnCh.classList.toggle("open", homeDrawerCharts);
+    btnCh.textContent = homeDrawerCharts ? "▾ 收起全班走势与图表" : "▸ 全班走势与统计图表";
+  }
 
   const trendCountEl = document.getElementById("trendTabCount");
   if (trendCountEl) trendCountEl.textContent = String(examCatalog.length || 0);
@@ -1742,18 +1914,21 @@ function renderAll() {
 
   renderTopBar(ctx);
   if (isOverview) {
-    renderClassExamTrend(ctx);
-    renderKpis(ctx);
-    renderScoreOverview(ctx);
+    renderHomeSpotlight(ctx);
+    if (showCharts) renderClassExamTrend(ctx);
+    if (showSummary) {
+      renderKpis(ctx);
+      renderScoreOverview(ctx);
+    }
     if (showDetails) {
       renderZChart(ctx);
       renderRadarChart(ctx);
       renderDragBreakdown(ctx);
       renderSubjectTable(ctx);
-    } else if (!hasP) {
+    } else if (showCharts && !hasP) {
       renderClassDiag(ctx);
     }
-    renderScatterAndDiff(ctx);
+    if (showScatter) renderScatterAndDiff(ctx);
   }
   if (showDetails) renderSimulator(ctx);
   if (isTrend) renderTrendTab(ctx);
@@ -2087,12 +2262,171 @@ function renderScoreOverview(ctx) {
   renderExamTrendStrip(ctx);
 }
 
+function renderHomeSpotlight(ctx) {
+  const { list } = ctx;
+  const top5El = document.getElementById("homeTop5Grid");
+  const scopeBadge = document.getElementById("homeScopeBadge");
+  const upEl = document.getElementById("homeUpTop3");
+  const downEl = document.getElementById("homeDownTop3");
+  const upNote = document.getElementById("homeUpNote");
+  const downNote = document.getElementById("homeDownNote");
+  const upMoreWrap = document.getElementById("homeUpMoreWrap");
+  const downMoreWrap = document.getElementById("homeDownMoreWrap");
+  const upAllBox = document.getElementById("homeUpAllBox");
+  const downAllBox = document.getElementById("homeDownAllBox");
+  if (!top5El) return;
+
+  if (scopeBadge) scopeBadge.textContent = getScopeLabel(examScope);
+
+  // 1. Current Exam Top 5 Leaderboard
+  const top5 = list.slice().sort(compareStudentsForRank).slice(0, 5);
+  top5El.innerHTML = top5.map((s, idx) => {
+    const gr = getGroupRank(s, "tf", list);
+    const schoolStr = s.tfs != null ? `校排 ${s.tfs}` : `班排 ${gr ?? idx + 1}`;
+    const grp = getStudentGroup(s.name);
+    return `<div class="top5-item t5-${idx + 1}" data-spot-pick="${s.rowIndex}" title="点击展开 ${escHtml(dName(s))} 的个人深度诊断">
+      <div class="top5-head">
+        <span class="top5-rk">TOP ${idx + 1}</span>
+        <span class="top5-meta num">${escHtml(schoolStr)}</span>
+      </div>
+      <div class="top5-name">${escHtml(dName(s))}</div>
+      <div class="top5-score num">${fmtNum(s.tf)} <small style="font-size:12px;font-weight:500;color:var(--muted)">分</small></div>
+      <div class="top5-meta num">${dataset.hasAssignedTotal ? `原始 ${fmtNum(s.tr)} · ` : ""}${grp ? escHtml(grp.name) : ""}</div>
+    </div>`;
+  }).join("");
+
+  top5El.querySelectorAll("[data-spot-pick]").forEach(el => {
+    el.addEventListener("click", () => {
+      primaryIdx = Number(el.dataset.spotPick);
+      if (compareIdx === primaryIdx) compareIdx = null;
+      baselineConfirmed = true;
+      homeDrawerStudent = true;
+      renderAll();
+      document.getElementById("scoreOverviewSec")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+
+  // 2. Find previous comparison exam in current scope
+  const scoped = getScopedExams(examScope);
+  const curIdx = scoped.findIndex(x => x.id === currentExamId);
+  let prevEntry = null;
+  if (curIdx > 0) {
+    prevEntry = scoped[curIdx - 1];
+  } else if (examScope === "chengdu") {
+    const cd = scoped.find(x => x.id !== currentExamId);
+    if (cd) prevEntry = cd;
+  } else if (curIdx === -1 && scoped.length > 0) {
+    prevEntry = scoped[scoped.length - 1];
+  }
+
+  if (!prevEntry) {
+    const msg = examScope === "chengdu"
+      ? "当前仅收录 1 场成七考试，切换至「非成七考试」或「全部考试」可对比进退步"
+      : "当前考试已是本范围内最早一场，暂无上一场可对比";
+    upNote.textContent = "";
+    downNote.textContent = "";
+    upEl.innerHTML = `<div class="sec-note" style="padding:10px 0">${msg}</div>`;
+    downEl.innerHTML = `<div class="sec-note" style="padding:10px 0">${msg}</div>`;
+    upMoreWrap.classList.add("hidden");
+    downMoreWrap.classList.add("hidden");
+    return;
+  }
+
+  const prevDs = prevEntry.id === currentExamId ? dataset : prevEntry.dataset;
+  if (!prevDs || !Array.isArray(prevDs.students) || !prevDs.students.length) {
+    upNote.textContent = "加载对比考试中...";
+    downNote.textContent = "加载对比考试中...";
+    upEl.innerHTML = `<div class="sec-note" style="padding:10px 0">正在加载上一次考试：${escHtml(cleanExamTitle(prevEntry.title))}...</div>`;
+    downEl.innerHTML = `<div class="sec-note" style="padding:10px 0">正在加载上一次考试：${escHtml(cleanExamTitle(prevEntry.title))}...</div>`;
+    upMoreWrap.classList.add("hidden");
+    downMoreWrap.classList.add("hidden");
+    return;
+  }
+
+  const shift = computeExamRankShift(prevDs, dataset);
+  const prevShort = cleanExamTitle(prevEntry.title).replace(/\(24-1班\)|（24-1班）|\(1班\)|（1班）/g, "").trim();
+  const basisTxt = `较 ${prevEntry.date ? prevEntry.date.slice(5) + " " : ""}${prevShort} · 按${shift.rankBasisLabel}`;
+  upNote.textContent = basisTxt;
+  downNote.textContent = basisTxt;
+
+  const renderStarRows = (rows, isUp) => {
+    if (!rows.length) {
+      return `<div class="sec-note" style="padding:10px 0">${isUp ? "本场暂无名次上升同学" : "本场无人退步，全员稳住啦！"}</div>`;
+    }
+    return rows.slice(0, 3).map((r, idx) => {
+      const deltaTxt = isUp ? `↑ +${r.rankGain}` : `↓ ${Math.abs(r.rankGain)}`;
+      return `<div class="star-row" data-star-pick="${r.s.rowIndex}" title="点击查看 ${escHtml(dName(r.s))} 个人诊断">
+        <div class="star-row-left">
+          <span class="star-idx num">${idx + 1}</span>
+          <div>
+            <div class="star-stu-name">${escHtml(dName(r.s))}${r.grp ? ` <span class="tag" style="margin-left:4px">${escHtml(r.grp.name)}</span>` : ""}</div>
+            <div class="star-stu-sub num">${shift.rankPrefix}${r.firstRank} → ${shift.rankPrefix}${r.lastRank} · 本场 ${fmtNum(r.lastTf)}分</div>
+          </div>
+        </div>
+        <div class="star-delta num">${deltaTxt} 名</div>
+      </div>`;
+    }).join("");
+  };
+
+  const renderFullListTable = (rows, isUp) => {
+    return `<table>
+      <thead><tr>
+        <th class="r">#</th><th>姓名</th><th class="r">上次${shift.rankBasisLabel}</th><th class="r">本次${shift.rankBasisLabel}</th><th class="r">变化</th><th class="r">本场总分</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map((r, i) => `<tr data-star-pick="${r.s.rowIndex}" style="cursor:pointer">
+          <td class="r num">${i + 1}</td>
+          <td><strong>${escHtml(dName(r.s))}</strong></td>
+          <td class="r num">${shift.rankPrefix}${r.firstRank}</td>
+          <td class="r num"><strong>${shift.rankPrefix}${r.lastRank}</strong></td>
+          <td class="r num" style="color:${isUp ? "var(--good)" : "var(--bad)"};font-weight:700">${isUp ? `↑ +${r.rankGain}` : `↓ ${Math.abs(r.rankGain)}`}</td>
+          <td class="r num">${fmtNum(r.lastTf)}</td>
+        </tr>`).join("")}
+      </tbody>
+    </table>`;
+  };
+
+  upEl.innerHTML = renderStarRows(shift.improved, true);
+  downEl.innerHTML = renderStarRows(shift.regressed, false);
+
+  if (shift.improved.length > 3) {
+    upMoreWrap.classList.remove("hidden");
+    const btn = document.getElementById("btnToggleHomeUpAll");
+    btn.textContent = homeUpExpanded ? `收起全部进步名单 (${shift.improved.length}人)` : `展开全部进步名单 (共 ${shift.improved.length} 人)`;
+    upAllBox.classList.toggle("hidden", !homeUpExpanded);
+    if (homeUpExpanded) upAllBox.innerHTML = renderFullListTable(shift.improved, true);
+  } else {
+    upMoreWrap.classList.add("hidden");
+  }
+
+  if (shift.regressed.length > 0) {
+    downMoreWrap.classList.remove("hidden");
+    const btn = document.getElementById("btnToggleHomeDownAll");
+    btn.textContent = homeDownExpanded ? `收起全部退步名单 (${shift.regressed.length}人)` : `查看全部退步名单 (共 ${shift.regressed.length} 人)`;
+    downAllBox.classList.toggle("hidden", !homeDownExpanded);
+    if (homeDownExpanded) downAllBox.innerHTML = renderFullListTable(shift.regressed, false);
+  } else {
+    downMoreWrap.classList.add("hidden");
+  }
+
+  document.querySelectorAll("#homeSpotlightSec [data-star-pick]").forEach(el => {
+    el.addEventListener("click", () => {
+      primaryIdx = Number(el.dataset.starPick);
+      if (compareIdx === primaryIdx) compareIdx = null;
+      baselineConfirmed = true;
+      homeDrawerStudent = true;
+      renderAll();
+      document.getElementById("scoreOverviewSec")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+}
+
 function renderClassExamTrend(ctx) {
   const box = document.getElementById("classExamTrendBox");
   const tip = document.getElementById("classExamTrendTip");
   const noteEl = document.getElementById("classExamTrendNote");
   if (!box) return;
-  const ordered = examCatalog.slice().sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  const ordered = getScopedExams(examScope);
   const pts = ordered.map(item => {
     const ds = item.id === currentExamId ? dataset : item.dataset;
     if (!ds || !Array.isArray(ds.students) || !ds.students.length) {
@@ -2245,7 +2579,10 @@ async function ensureTrendExamsLoaded(loadAll = false) {
     if (item.dataset && item.dataset.students) item.studentCount = item.dataset.students.length;
   }));
   trendLoading = false;
-  if (activeTab === "overview") renderClassExamTrend(getViewContext());
+  if (activeTab === "overview") {
+    renderHomeSpotlight(getViewContext());
+    if (homeDrawerCharts) renderClassExamTrend(getViewContext());
+  }
   if (activeTab === "trend") renderTrendTab(getViewContext());
   if (activeTab === "groups") renderGroupsTab(getViewContext());
 }
@@ -2590,12 +2927,14 @@ function renderTrendTab(ctx) {
 function renderClassProgressBoard(selectedExams, p) {
   const noteEl = document.getElementById("classProgressNote");
   const starEl = document.getElementById("progressStarGrid");
+  const regEl = document.getElementById("regressStarSection");
   const thead = document.querySelector("#classProgressTable thead");
   const tbody = document.querySelector("#classProgressTable tbody");
   const loaded = selectedExams.filter(ex => (ex.id === currentExamId ? dataset : ex.dataset)?.students?.length);
   if (loaded.length < 2) {
-    noteEl.textContent = "需至少勾选 2 场已加载考试以对比全班进步幅度";
+    noteEl.textContent = "需至少勾选 2 场已加载考试以对比全班进退步幅度";
     starEl.innerHTML = "";
+    if (regEl) { regEl.innerHTML = ""; regEl.classList.add("hidden"); }
     thead.innerHTML = "";
     tbody.innerHTML = "";
     return;
@@ -2603,45 +2942,53 @@ function renderClassProgressBoard(selectedExams, p) {
 
   const firstEx = loaded[0];
   const lastEx = loaded[loaded.length - 1];
-  const firstList = (firstEx.id === currentExamId ? dataset : firstEx.dataset).students;
-  const lastList = (lastEx.id === currentExamId ? dataset : lastEx.dataset).students;
+  const firstDs = firstEx.id === currentExamId ? dataset : firstEx.dataset;
+  const lastDs = lastEx.id === currentExamId ? dataset : lastEx.dataset;
 
-  const firstMap = new Map();
-  firstList.forEach(s => {
-    firstMap.set(canonName(s.name), { s, rank: getGroupRank(s, "tf", firstList) });
-  });
+  const shift = computeExamRankShift(firstDs, lastDs);
+  const rows = shift.allRows;
+  noteEl.textContent = `对比基准：${firstEx.date || firstEx.title} → ${lastEx.date || lastEx.title}（按${shift.rankBasisLabel} · 共 ${rows.length} 人）`;
 
-  const rows = [];
-  lastList.forEach(s => {
-    const cname = canonName(s.name);
-    const f = firstMap.get(cname);
-    if (!f || f.rank == null) return;
-    const lastRank = getGroupRank(s, "tf", lastList);
-    if (lastRank == null) return;
-    const rankGain = f.rank - lastRank;
-    const scoreGain = Math.round(((s.tf ?? 0) - (f.s.tf ?? 0)) * 10) / 10;
-    const grp = getStudentGroup(s.name);
-    rows.push({ s, firstRank: f.rank, lastRank, rankGain, firstTf: f.s.tf, lastTf: s.tf, scoreGain, grp });
-  });
-
-  rows.sort((a, b) => b.rankGain - a.rankGain || b.scoreGain - a.scoreGain);
-  noteEl.textContent = `对比基准：${firstEx.date || firstEx.title} → ${lastEx.date || lastEx.title}（共 ${rows.length} 人）`;
-
-  const topStars = rows.filter(r => r.rankGain > 0).slice(0, 4);
+  const topStars = shift.improved.slice(0, 4);
   starEl.innerHTML = topStars.map((r, idx) => `
-    <div class="card">
-      <div class="kpi-label">进步之星 #${idx + 1}${r.grp ? " · " + escHtml(r.grp.name) : ""}</div>
+    <div class="card" style="border-top:2.5px solid var(--good)">
+      <div class="kpi-label"><span>！？强强？！ 进步之星 #${idx + 1}</span>${r.grp ? `<span class="tag">${escHtml(r.grp.name)}</span>` : ""}</div>
       <div class="kpi-val num good">+${r.rankGain} <span class="unit">名</span></div>
-      <div class="kpi-sub num"><strong>${escHtml(dName(r.s))}</strong> · 班${r.firstRank} → 班${r.lastRank}（${r.scoreGain >= 0 ? "+" : ""}${fmtNum(r.scoreGain)}分）</div>
+      <div class="kpi-sub num"><strong>${escHtml(dName(r.s))}</strong> · ${shift.rankPrefix}${r.firstRank} → ${shift.rankPrefix}${r.lastRank}（${r.scoreGain >= 0 ? "+" : ""}${fmtNum(r.scoreGain)}分）</div>
     </div>
   `).join("");
 
+  if (regEl) {
+    if (shift.regressed.length) {
+      regEl.classList.remove("hidden");
+      regEl.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+          <strong style="font-size:13.5px;color:var(--bad)">退步之星（共 ${shift.regressed.length} 人）</strong>
+          <span class="tag bad">！？弱弱？！</span>
+          <span class="sec-note">所有名次下降同学集中展示</span>
+        </div>
+        <div class="kpi-grid" style="margin-bottom:10px">
+          ${shift.regressed.slice(0, 4).map((r, idx) => `
+            <div class="card" style="border-top:2.5px solid var(--bad)">
+              <div class="kpi-label"><span>！？弱弱？！ 退步 #${idx + 1}</span>${r.grp ? `<span class="tag">${escHtml(r.grp.name)}</span>` : ""}</div>
+              <div class="kpi-val num bad">-${Math.abs(r.rankGain)} <span class="unit">名</span></div>
+              <div class="kpi-sub num"><strong>${escHtml(dName(r.s))}</strong> · ${shift.rankPrefix}${r.firstRank} → ${shift.rankPrefix}${r.lastRank}（${r.scoreGain >= 0 ? "+" : ""}${fmtNum(r.scoreGain)}分）</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    } else {
+      regEl.innerHTML = "";
+      regEl.classList.add("hidden");
+    }
+  }
+
   thead.innerHTML = `<tr>
-    <th class="r">进步榜</th>
+    <th class="r">排名</th>
     <th>姓名</th>
     <th>学习小组</th>
-    <th class="r">首场班排</th>
-    <th class="r">最新班排</th>
+    <th class="r">首场${shift.rankBasisLabel}</th>
+    <th class="r">最新${shift.rankBasisLabel}</th>
     <th class="r">名次变化</th>
     <th class="r">总分变化</th>
     <th class="c">操作</th>
@@ -2655,8 +3002,8 @@ function renderClassProgressBoard(selectedExams, p) {
       <td class="r num">${i + 1}</td>
       <td><strong>${escHtml(dName(r.s))}</strong>${isP ? ' <span class="tag primary">主视角</span>' : ""}</td>
       <td>${r.grp ? `<span class="tag">${escHtml(r.grp.name)}</span>` : "-"}</td>
-      <td class="r num">${r.firstRank} <small style="color:var(--muted)">(${fmtNum(r.firstTf)})</small></td>
-      <td class="r num"><strong>${r.lastRank}</strong> <small style="color:var(--muted)">(${fmtNum(r.lastTf)})</small></td>
+      <td class="r num">${shift.rankPrefix}${r.firstRank} <small style="color:var(--muted)">(${fmtNum(r.firstTf)})</small></td>
+      <td class="r num"><strong>${shift.rankPrefix}${r.lastRank}</strong> <small style="color:var(--muted)">(${fmtNum(r.lastTf)})</small></td>
       <td class="r num" style="color:${col};font-weight:700">${gainTxt}</td>
       <td class="r num" style="color:${r.scoreGain >= 0 ? "var(--good)" : "var(--bad)"}">${r.scoreGain >= 0 ? "+" : ""}${fmtNum(r.scoreGain)}</td>
       <td class="c"><button type="button" class="btn btn-sm ${isP ? "active" : ""}" data-prog-pick="${r.s.rowIndex}">看此人</button></td>
@@ -4957,6 +5304,44 @@ document.getElementById("pngModal").addEventListener("click", e => {
   if (e.target === e.currentTarget) e.currentTarget.classList.remove("open");
 });
 
+document.querySelectorAll("[data-scope]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    applyExamScope(btn.dataset.scope);
+  });
+});
+
+document.getElementById("btnDrawerStudent")?.addEventListener("click", () => {
+  if (primaryIdx != null) {
+    primaryIdx = null;
+    compareIdx = null;
+    baselineConfirmed = false;
+    homeDrawerStudent = false;
+  } else {
+    homeDrawerStudent = !homeDrawerStudent;
+  }
+  renderAll();
+});
+
+document.getElementById("btnDrawerSummary")?.addEventListener("click", () => {
+  homeDrawerSummary = !homeDrawerSummary;
+  renderAll();
+});
+
+document.getElementById("btnDrawerCharts")?.addEventListener("click", () => {
+  homeDrawerCharts = !homeDrawerCharts;
+  renderAll();
+});
+
+document.getElementById("btnToggleHomeUpAll")?.addEventListener("click", () => {
+  homeUpExpanded = !homeUpExpanded;
+  renderHomeSpotlight(getViewContext());
+});
+
+document.getElementById("btnToggleHomeDownAll")?.addEventListener("click", () => {
+  homeDownExpanded = !homeDownExpanded;
+  renderHomeSpotlight(getViewContext());
+});
+
 document.getElementById("examQuickSelect")?.addEventListener("change", async e => {
   const eid = e.target.value;
   if (eid && eid !== currentExamId) {
@@ -5174,11 +5559,8 @@ async function resetToBuiltin() {
   }
 
   examCatalog = onlineEntries;
-  examCatalog.forEach(x => trendSelectedExamIds.add(x.id));
-
-  let savedActiveId = null;
-  try { savedActiveId = localStorage.getItem(ACTIVE_EXAM_STORAGE_KEY); } catch (_) {}
-  const targetId = examCatalog.some(x => x.id === savedActiveId) ? savedActiveId : preferredOnlineId;
+  // Default to the latest exam (onlineEntries is sorted descending by date)
+  const targetId = preferredOnlineId || (examCatalog[0] && examCatalog[0].id);
   const targetEntry = examCatalog.find(x => x.id === targetId) || examCatalog[0];
 
   if (targetEntry) {
@@ -5194,6 +5576,9 @@ async function resetToBuiltin() {
       currentExamId = targetEntry.id;
     }
   }
+
+  // Default scope: non-Chengdu exams
+  applyExamScope("non_chengdu", true);
 
   const urlTab = new URLSearchParams(location.search).get("tab");
   if (["overview", "groups", "trend", "simulator", "roster"].includes(urlTab)) {
