@@ -91,13 +91,13 @@
   }
   .controls-grid {
     display: grid;
-    grid-template-columns: 1.05fr 1fr 1fr auto;
+    grid-template-columns: 1fr 1fr auto;
     gap: 10px;
     align-items: end;
     padding: 12px 0;
   }
   .controls-grid.has-class-filter {
-    grid-template-columns: 1fr 0.7fr 1fr 1fr auto;
+    grid-template-columns: 0.7fr 1fr 1fr auto;
   }
   .field {
     display: flex;
@@ -810,9 +810,6 @@
 </style>
 </head>
 <body>
-<div class="page-drop-overlay" id="pageDropOverlay">
-  <div class="page-drop-pill">松开鼠标，立即离线导入成绩文件 (.xlsx / .csv / .tsv)</div>
-</div>
 
 <header class="topbar">
   <div class="topbar-inner">
@@ -822,14 +819,6 @@
         <div class="exam-meta" id="examSubtitle">灵川中学 · 24-1班 · 共 57 人</div>
       </div>
       <div class="head-actions">
-        <button type="button" class="btn" id="btnOpenHistory">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
-          历史考试
-        </button>
-        <button type="button" class="btn" id="btnOpenImport">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          导入成绩
-        </button>
         <button type="button" class="btn" id="btnToggleAnon" aria-pressed="false">匿名模式：关</button>
         <button type="button" class="btn btn-primary" id="btnExportPng">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -839,10 +828,6 @@
     </div>
 
     <div class="controls-grid" id="controlsGrid">
-      <div class="field">
-        <label for="examSelect">当前考试</label>
-        <select id="examSelect" class="ctrl-select"></select>
-      </div>
       <div class="field hidden" id="classFilterField">
         <label for="classSelect">班级筛选</label>
         <select id="classSelect" class="ctrl-select"></select>
@@ -866,7 +851,8 @@
         <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">概览与诊断</button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="simulator">提分模拟器</button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="trend">历次趋势 <span class="tab-count num" id="trendTabCount">0</span></button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="roster">全班花名册 <span class="tab-count num" id="rosterTabCount">57</span></button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="groups">学习小组 <span class="tab-count num">9</span></button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="roster">全班花名册 <span class="tab-count num" id="rosterTabCount">58</span></button>
       </div>
       <div class="meta-strip" id="studentMetaStrip"></div>
     </div>
@@ -874,6 +860,22 @@
 </header>
 
 <div class="wrap">
+  <section class="section" id="classExamTrendSec" style="margin-top:0;margin-bottom:14px" aria-label="历次考试全班平均分走势与切换">
+    <div class="card" style="padding:12px 16px">
+      <div class="toolbar" style="margin-bottom:6px">
+        <div>
+          <strong style="font-size:14px">历次考试全班平均分走势（点击圆点切换当前考试）</strong>
+          <span class="sec-note" id="classExamTrendNote" style="margin-left:8px"></span>
+        </div>
+        <span class="tag primary" id="curExamBadge">当前考试</span>
+      </div>
+      <div class="chart-wrap">
+        <div id="classExamTrendBox"></div>
+        <div id="classExamTrendTip" class="chart-tip"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="kpi-grid" id="kpiGrid" aria-label="核心成绩指标"></section>
 
   <section class="section" id="scoreOverviewSec" aria-label="各科成绩总览">
@@ -1115,107 +1117,127 @@
       <div class="trend-exam-picker" id="trendExamPicker"></div>
     </div>
 
-    <div class="kpi-grid" id="trendKpiGrid" style="margin-bottom:14px"></div>
+    <div id="trendPersonalArea">
+      <div class="kpi-grid" id="trendKpiGrid" style="margin-bottom:14px"></div>
 
-    <div class="card" style="margin-bottom:14px">
+      <div class="card" style="margin-bottom:14px">
+        <div class="toolbar">
+          <div>
+            <strong style="font-size:14px" id="trendChartTitle">历次考试班排与位次走势</strong>
+            <span class="sec-note" id="trendChartSub" style="margin-left:8px"></span>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-sm active" id="btnTrendModeRank">班排走势</button>
+            <button type="button" class="btn btn-sm" id="btnTrendModePct">前百分比(%)</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <div id="trendChartBox"></div>
+          <div id="trendChartTip" class="chart-tip"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="toolbar">
+          <strong style="font-size:14px">各科历次表现热力矩阵（得分 / 班排）</strong>
+          <span class="sec-note">按 Z-Score 着色 · 右侧汇总多场平均 Z 分与班排波动极差</span>
+        </div>
+        <div class="table-wrap">
+          <table id="trendHeatmapTable">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="toolbar">
+          <strong style="font-size:14px">历次考试成绩汇总明细</strong>
+          <span class="sec-note" id="trendTableNote"></span>
+        </div>
+        <div class="table-wrap">
+          <table id="trendSummaryTable">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="classProgressCard">
       <div class="toolbar">
         <div>
-          <strong style="font-size:14px" id="trendChartTitle">历次考试班排与位次走势</strong>
-          <span class="sec-note" id="trendChartSub" style="margin-left:8px"></span>
-        </div>
-        <div class="btn-group">
-          <button type="button" class="btn btn-sm active" id="btnTrendModeRank">班排走势</button>
-          <button type="button" class="btn btn-sm" id="btnTrendModePct">前百分比(%)</button>
+          <strong style="font-size:14px">全班跨考进步榜与进步之星</strong>
+          <span class="sec-note" id="classProgressNote" style="margin-left:8px"></span>
         </div>
       </div>
-      <div class="chart-wrap">
-        <div id="trendChartBox"></div>
-        <div id="trendChartTip" class="chart-tip"></div>
-      </div>
-    </div>
-
-    <div class="card" style="margin-bottom:14px">
-      <div class="toolbar">
-        <strong style="font-size:14px">各科历次表现热力矩阵（得分 / 班排）</strong>
-        <span class="sec-note">按 Z-Score 着色 · 右侧汇总多场平均 Z 分与班排波动极差</span>
-      </div>
+      <div class="kpi-grid" id="progressStarGrid" style="margin-bottom:12px"></div>
       <div class="table-wrap">
-        <table id="trendHeatmapTable">
-          <thead></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="toolbar">
-        <strong style="font-size:14px">历次考试成绩汇总明细</strong>
-        <span class="sec-note" id="trendTableNote"></span>
-      </div>
-      <div class="table-wrap">
-        <table id="trendSummaryTable">
+        <table id="classProgressTable">
           <thead></thead>
           <tbody></tbody>
         </table>
       </div>
     </div>
   </section>
-</div>
 
-<!-- Import Modal -->
-<div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h2 id="importModalTitle">一键离线导入成绩数据（不消耗任何 AI Token）</h2>
-      <button type="button" class="btn btn-sm" id="btnCloseImport">关闭</button>
-    </div>
+  <section class="section hidden" id="groupsSec" aria-label="学习小组统计与对比">
+    <div id="myGroupCard" class="card hidden" style="margin-bottom:14px"></div>
 
-    <div class="dropzone" id="dropzone">
-      <div style="font-weight:700;font-size:14px;color:var(--ink)">点击选择 .xlsx / .csv / .tsv 文件，或直接把文件拖到这里</div>
-      <div style="font-size:12px;color:var(--muted);margin-top:4px">支持学校原始导出的《学生成绩(方向名次).xlsx》（双行合并表头）以及简化版表格；纯浏览器本地解析，数据不上传联网。</div>
-      <input type="file" id="fileInput" accept=".xlsx,.csv,.tsv,.txt" style="display:none" />
-    </div>
-
-    <div id="sheetSelectRow" class="hidden" style="margin-top:12px;display:flex;gap:10px;align-items:center">
-      <label for="sheetSelect" style="font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap">检测到多个工作表：</label>
-      <select id="sheetSelect" class="ctrl-select" style="height:32px"></select>
-      <button type="button" class="btn btn-sm btn-primary" id="btnLoadPickedSheet">载入该工作表</button>
-    </div>
-
-    <div style="margin-top:14px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <label for="pasteInput" style="font-size:12px;font-weight:600;color:var(--muted)">方式二：从 Excel 全选复制后直接粘贴到这里（TSV / CSV 通用）</label>
-        <button type="button" class="btn btn-sm" id="btnPasteExample">填入标准表头示例</button>
-      </div>
-      <textarea id="pasteInput" class="paste-area" placeholder="在 Excel 中 Ctrl+A 全选、Ctrl+C 复制后，在此处 Ctrl+V 粘贴（支持两行合并表头或单行表头）..."></textarea>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap;gap:8px">
-        <button type="button" class="btn btn-sm" id="btnModalResetDefault">恢复内置 24-1 班 (57人)</button>
-        <div class="btn-group">
-          <button type="button" class="btn btn-sm" id="btnClearPaste">清空文本框</button>
-          <button type="button" class="btn btn-sm btn-primary" id="btnParsePaste">解析粘贴数据并载入</button>
+    <div class="card" style="margin-bottom:14px">
+      <div class="toolbar">
+        <div>
+          <strong style="font-size:14px">学习小组当场成绩榜（点击小组行可展开成员明细）</strong>
+          <span class="sec-note" id="groupBoardNote" style="margin-left:8px"></span>
         </div>
       </div>
+      <div class="table-wrap">
+        <table id="groupBoardTable">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="groupMemberDetailBox" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"></div>
     </div>
 
-    <div class="status-banner" id="importStatus"></div>
-  </div>
-</div>
-
-<!-- History Exams Modal -->
-<div class="modal-backdrop" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
-  <div class="modal-box" style="max-width:740px">
-    <div class="modal-head">
-      <h2 id="historyModalTitle">历史考试与数据归档</h2>
-      <div class="btn-group">
-        <button type="button" class="btn btn-sm btn-primary" id="btnExportExamJson">导出当前考试 JSON</button>
-        <button type="button" class="btn btn-sm" id="btnCloseHistory">关闭</button>
+    <div class="card" style="margin-bottom:14px">
+      <div class="toolbar">
+        <strong style="font-size:14px">各科小组平均分对比（高亮每科最高 / 最低组）</strong>
+        <span class="sec-note">计分口径均值</span>
+      </div>
+      <div class="table-wrap">
+        <table id="groupSubjTable">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
       </div>
     </div>
-    <div class="history-list" id="historyList"></div>
-    <div style="margin-top:12px;font-size:12px;color:var(--muted);line-height:1.5">
-      提示：网页导入的成绩表会自动保存在本地历史列表中；如需发布到 GitHub 线上供全班查看，可点「导出 JSON」放入仓库并在 <code>exams-manifest.json</code> 登记。
+
+    <div class="card" style="margin-bottom:14px">
+      <div class="toolbar" style="margin-bottom:8px">
+        <div>
+          <strong style="font-size:14px">小组历次考试均分波动与进步榜</strong>
+          <span class="sec-note" id="groupTrendNote" style="margin-left:8px"></span>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-sm active" id="btnGrpModeAssigned">赋分均分</button>
+          <button type="button" class="btn btn-sm" id="btnGrpModeRaw">原始分均分</button>
+          <button type="button" class="btn btn-sm" id="btnGrpModeRank">组均班排</button>
+        </div>
+      </div>
+      <div class="trend-exam-picker" id="groupExamPicker" style="margin-bottom:10px"></div>
+      <div class="chart-wrap">
+        <div id="groupTrendChartBox"></div>
+        <div id="groupTrendChartTip" class="chart-tip"></div>
+      </div>
+      <div class="table-wrap" style="margin-top:14px">
+        <table id="groupProgressTable">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </div>
-  </div>
+  </section>
 </div>
 
 <!-- PNG Preview Modal -->
@@ -1307,8 +1329,40 @@ const RAW_STUDENTS = [
   ["龙妍","6496240108",525,87,54,483,70,50,88,463,57,102,67,38,97,172,53,59,72,42,91,"A",15,10,71,22,14,88,"A",37,23,66,40,25],
   ["莫佳欣","6496240107",524,91,55,469,93,55,104,84,31,77,281,56,132,12,10,45,192,53,87,"A",100,41,57,100,41,79,"B",173,54,54,173,54],
   ["徐奕玮","6496240148",509,117,56,451,125,56,99,175,47,91,150,50,117,63,39,50,133,51,86,"A",145,48,53,145,48,66,"C",366,57,41,366,57],
-  ["秦唐婧","6496240122",505,126,57,443,139,57,97,226,51,111,32,20,90,239,56,44,203,54,77,"B",339,55,40,339,55,86,"A",76,40,61,88,45]
+  ["秦唐婧","6496240122",505,126,57,443,139,57,97,226,51,111,32,20,90,239,56,44,203,54,77,"B",339,55,40,339,55,86,"A",76,40,61,88,45],
+  ["毛语哲","6496240210",441,288,58,381,294,58,72,683,57,72,359,57,89,250,57,56,92,46,83,"B",219,46,48,219,46,69,"C",326,57,44,326,57]
 ];
+
+const NAME_ALIASES = {
+  "申翼翔": "申逸翔",
+  "涂庭福": "涂庭褔",
+  "熊梓暄": "熊梓喧",
+  "黄鑫鑫": "黄瀚辉",
+  "罗微铃": "罗懿玲"
+};
+function canonName(name) {
+  const n = String(name || "").trim();
+  return NAME_ALIASES[n] || n;
+}
+
+const STUDY_GROUPS = [
+  { id: "g1", name: "轻舟逐梦组", members: ["刘莉媛","王青璐","王嘉怡","申逸翔","涂庭褔","廖家辉"] },
+  { id: "g2", name: "心满意组", members: ["李小林","蒋进豪","苏明龙","龙妍","秦珺荣","刘高慧"] },
+  { id: "g3", name: "势如破竹组", members: ["王靖馨","曾皓霆","蒋国宇","王姿慧","庾嘉洋","李文璨","毛语哲"] },
+  { id: "g4", name: "育英楼攀登组", members: ["卢奕昕","吕娅洁","桂文乐","徐奕玮","杨永健","唐羽阳"] },
+  { id: "g5", name: "哈基组", members: ["罗旋宇","王博艺","李晨勋","申紫妍","俸成丽","秦筱玥"] },
+  { id: "g6", name: "疯狂来分组", members: ["杨雷茜","苏静怡","蒋人琳","劳钦","冯俊豪","赵子睿"] },
+  { id: "g7", name: "鸿运当头666组", members: ["蒋依伶","秦俊辉","黄瀚辉","蒋建武","秦瑞鸿","蓝静怡","毛馨倩"] },
+  { id: "g8", name: "雨怜花组", members: ["秦伟铭","谢秦慷","王鑫鑫","熊梓喧","罗懿玲","陈思妍","秦唐婧"] },
+  { id: "g9", name: "踏雪行歌组", members: ["莫佳欣","秦金丰","李健鑫","陶玮颖","张书娴","秦鸿涛","苏晋鹏"] }
+];
+const STUDENT_GROUP_MAP = new Map();
+STUDY_GROUPS.forEach(g => {
+  g.members.forEach(m => STUDENT_GROUP_MAP.set(canonName(m), g));
+});
+function getStudentGroup(name) {
+  return STUDENT_GROUP_MAP.get(canonName(name)) || null;
+}
 
 const TIE_ORDER = [["yw"], ["sx"], ["yy", "xyz"], ["wl", "ls"], ["hxf", "hxr"], ["swf", "swr"], ["zzf", "zzr"], ["dlf", "dlr"]];
 
@@ -2041,6 +2095,9 @@ let currentExamId = BUILTIN_EXAM_ID;
 let trendSelectedExamIds = new Set();
 let trendYMode = "rank"; // "rank" | "pct"
 let trendLoading = false;
+let groupYMode = "assigned"; // "assigned" | "raw" | "rank"
+let pickedGroupId = null;
+let groupSortState = { key: "avgTf", dir: "desc" };
 
 function loadLocalArchive() {
   try {
@@ -2399,8 +2456,10 @@ function renderAll() {
   const isOverview = activeTab === "overview";
   const isSim = activeTab === "simulator";
   const isTrend = activeTab === "trend";
+  const isGroups = activeTab === "groups";
   const isRoster = activeTab === "roster";
 
+  document.getElementById("classExamTrendSec").classList.toggle("hidden", !isOverview);
   document.getElementById("kpiGrid").classList.toggle("hidden", !isOverview);
   document.getElementById("scoreOverviewSec").classList.toggle("hidden", !isOverview);
   document.getElementById("personalChartsSec").classList.toggle("hidden", !isOverview || !hasP);
@@ -2414,8 +2473,10 @@ function renderAll() {
   document.getElementById("scatterAndDiffSec").classList.toggle("hidden", !isOverview);
   document.getElementById("simEmptySec").classList.toggle("hidden", !isSim || showDetails);
   document.getElementById("simSec").classList.toggle("hidden", !isSim || !showDetails);
-  document.getElementById("trendEmptySec").classList.toggle("hidden", !isTrend || hasP);
-  document.getElementById("trendSec").classList.toggle("hidden", !isTrend || !hasP);
+  document.getElementById("trendEmptySec").classList.add("hidden");
+  document.getElementById("trendSec").classList.toggle("hidden", !isTrend);
+  document.getElementById("trendPersonalArea").classList.toggle("hidden", !isTrend || !hasP);
+  document.getElementById("groupsSec").classList.toggle("hidden", !isGroups);
   document.getElementById("rosterSec").classList.toggle("hidden", !isRoster);
 
   const trendCountEl = document.getElementById("trendTabCount");
@@ -2429,6 +2490,7 @@ function renderAll() {
 
   renderTopBar(ctx);
   if (isOverview) {
+    renderClassExamTrend(ctx);
     renderKpis(ctx);
     renderScoreOverview(ctx);
     if (showDetails) {
@@ -2442,7 +2504,8 @@ function renderAll() {
     renderScatterAndDiff(ctx);
   }
   if (showDetails) renderSimulator(ctx);
-  if (isTrend && hasP) renderTrendTab(ctx);
+  if (isTrend) renderTrendTab(ctx);
+  if (isGroups) renderGroupsTab(ctx);
   renderRosterTable(ctx);
 }
 
@@ -2460,21 +2523,10 @@ function renderTopBar(ctx) {
   const schoolText = refStudent && refStudent.school && refStudent.school !== "-" ? `${refStudent.school} · ` : "";
   document.getElementById("examSubtitle").textContent = `${schoolText}${classSummary} · 共 ${list.length} 人`;
 
-  const examSel = document.getElementById("examSelect");
-  if (examSel) {
-    const byDateDesc = (a, b) => (b.date || "").localeCompare(a.date || "");
-    const remoteItems = examCatalog.filter(x => x.source !== "local").sort(byDateDesc);
-    const localItems = examCatalog.filter(x => x.source === "local").sort(byDateDesc);
-    const fmtOpt = x => `${x.date ? x.date + " · " : ""}${x.title} (${x.studentCount || "-"}人)`;
-    let optsHtml = "";
-    if (remoteItems.length) {
-      optsHtml += `<optgroup label="内置 / 线上考试（最新在前）">${remoteItems.map(x => `<option value="${escHtml(x.id)}">${escHtml(fmtOpt(x))}</option>`).join("")}</optgroup>`;
-    }
-    if (localItems.length) {
-      optsHtml += `<optgroup label="本地导入历史">${localItems.map(x => `<option value="${escHtml(x.id)}">${escHtml(fmtOpt(x))}</option>`).join("")}</optgroup>`;
-    }
-    examSel.innerHTML = optsHtml;
-    examSel.value = currentExamId;
+  const curEntry = examCatalog.find(x => x.id === currentExamId);
+  const badgeEl = document.getElementById("curExamBadge");
+  if (badgeEl) {
+    badgeEl.textContent = curEntry ? `当前：${curEntry.date ? curEntry.date + " · " : ""}${curEntry.title}` : (dataset.title || "当前考试");
   }
 
   const grid = document.getElementById("controlsGrid");
@@ -2548,6 +2600,12 @@ function renderTopBar(ctx) {
   if (p) {
     parts.push(`<span>考号 <strong class="num">${escHtml(dId(p))}</strong></span>`);
     if (p.track && p.track !== "-") parts.push(`<span>${escHtml(p.track)}</span>`);
+    const grp = getStudentGroup(p.name);
+    if (grp) {
+      const grpMembers = list.filter(s => grp.members.some(m => canonName(m) === canonName(s.name)));
+      const grpRank = 1 + grpMembers.filter(s => (s.tf ?? -1) > (p.tf ?? -1)).length;
+      parts.push(`<span>${escHtml(grp.name)} · 组排 <strong class="num">${grpRank}/${grpMembers.length}</strong></span>`);
+    }
     parts.push(`<span style="color:var(--primary);font-weight:600">主视角：${escHtml(dName(p))}</span>`);
     parts.push(baselineConfirmed ? `<span>基线：${escHtml(baseline.label)}</span>` : `<span style="color:var(--warn);font-weight:600">待选基线</span>`);
     if (c) parts.push(`<span style="color:var(--compare);font-weight:600">对比：${escHtml(dName(c))}</span>`);
@@ -2702,9 +2760,10 @@ function renderScoreOverview(ctx) {
       const st = stats[scPair ? scPair.id : sub.id];
       const rawSt = scPair ? stats[sub.id] : null;
       const rate = (st.mean / sub.full) * 100;
+      const cleanName = sub.label.replace(/\(原始\)|\(赋分\)|原$|赋$/g, "");
       return `<div class="ov-tile">
-        <div class="ov-head"><strong>${escHtml(sub.shortLabel)}</strong><span>满分 ${sub.full}</span></div>
-        <div class="ov-score num">${st.mean.toFixed(1)} <small>均分 (${rate.toFixed(0)}%)</small></div>
+        <div class="ov-head"><strong>${escHtml(cleanName)}</strong><span>满分 ${sub.full}</span></div>
+        <div class="ov-score num">${st.mean.toFixed(1)} <small>${rawSt ? "赋分均" : "均分"} (${rate.toFixed(0)}%)</small></div>
         <div class="ov-sub num">${rawSt ? `原始均 ${rawSt.mean.toFixed(1)} · ` : ""}最高 ${fmtNum(st.max)} · 中位 ${fmtNum(st.median)}</div>
       </div>`;
     }).join("");
@@ -2726,7 +2785,8 @@ function renderScoreOverview(ctx) {
     const gr = getGroupRank(p, sub.id, list);
     const tileCls = baselineConfirmed ? (z >= 0.4 ? "ov-good" : (z <= -0.4 ? "ov-bad" : "")) : "";
     const diffCol = diff >= 0 ? "var(--good)" : "var(--bad)";
-    const rawStr = rawSub ? `原始 ${fmtNum(p.scores[rawSub.id])} → 赋分${p.grades && p.grades[sub.id] ? " (" + p.grades[sub.id] + "等)" : ""}` : `得分率 ${((pv / sub.full) * 100).toFixed(0)}%`;
+    const cleanName = sub.label.replace(/\(原始\)|\(赋分\)|原$|赋$/g, "");
+    const rawStr = rawSub ? `赋分 · 原始 ${fmtNum(p.scores[rawSub.id])}${p.grades && p.grades[sub.id] ? " (" + p.grades[sub.id] + "等)" : ""}` : `得分率 ${((pv / sub.full) * 100).toFixed(0)}%`;
     let thStr = "";
     if (rawSub) {
       const pairs = buildRawToAssignedMap(list, rawSub.id, sub.id);
@@ -2740,7 +2800,7 @@ function renderScoreOverview(ctx) {
       ? `<div class="ov-sub num" style="color:${diffCol};font-weight:600">较基线 ${diff >= 0 ? "+" : ""}${diff.toFixed(1)}${cmpStr}</div>`
       : `<div class="ov-sub num" style="color:var(--muted)">待选基线${cmpStr}</div>`;
     return `<div class="ov-tile ${tileCls}">
-      <div class="ov-head"><strong>${escHtml(sub.shortLabel)}</strong><span class="num">${rankLabel}${gr ?? "-"}/${list.length}</span></div>
+      <div class="ov-head"><strong>${escHtml(cleanName)}</strong><span class="num">${rankLabel}${gr ?? "-"}/${list.length}</span></div>
       <div class="ov-score num">${fmtNum(pv)} <small>/ ${sub.full}</small></div>
       <div class="ov-sub num">${rawStr}</div>
       ${thStr}
@@ -2748,6 +2808,106 @@ function renderScoreOverview(ctx) {
     </div>`;
   }).join("");
   renderExamTrendStrip(ctx);
+}
+
+function renderClassExamTrend(ctx) {
+  const box = document.getElementById("classExamTrendBox");
+  const tip = document.getElementById("classExamTrendTip");
+  const noteEl = document.getElementById("classExamTrendNote");
+  if (!box) return;
+  const ordered = examCatalog.slice().sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  const pts = ordered.map(item => {
+    const ds = item.id === currentExamId ? dataset : item.dataset;
+    if (!ds || !Array.isArray(ds.students) || !ds.students.length) {
+      return { item, loaded: false, avgTf: null, avgTr: null, n: item.studentCount || 0 };
+    }
+    const list = ds.students;
+    const avgTf = list.reduce((a, s) => a + (s.tf ?? 0), 0) / list.length;
+    const avgTr = ds.hasAssignedTotal ? (list.reduce((a, s) => a + (s.tr ?? 0), 0) / list.length) : null;
+    return { item, loaded: true, avgTf, avgTr, n: list.length };
+  });
+  const loadedPts = pts.filter(x => x.loaded);
+  noteEl.textContent = loadedPts.length < ordered.length
+    ? `正在加载其余考试 (${loadedPts.length}/${ordered.length})...`
+    : `共 ${ordered.length} 场考试 · 实线为总分/赋分均分`;
+
+  if (!loadedPts.length) {
+    box.innerHTML = "<div class='sec-note'>暂无历次考试均分数据</div>";
+    return;
+  }
+
+  const allVals = loadedPts.flatMap(x => x.avgTr != null ? [x.avgTf, x.avgTr] : [x.avgTf]);
+  const minV = Math.floor(Math.min(...allVals) / 10) * 10 - 10;
+  const maxV = Math.ceil(Math.max(...allVals) / 10) * 10 + 10;
+  const W = 960, H = 190, L = 50, R = 36, T = 24, B = 42;
+  const cw = W - L - R, ch = H - T - B;
+  const xOf = idx => pts.length === 1 ? L + cw / 2 : L + (idx / (pts.length - 1)) * cw;
+  const yOf = v => T + ch - ((v - minV) / Math.max(1, maxV - minV)) * ch;
+
+  let svg = `<svg class="viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="历次考试全班平均分走势">`;
+  for (let i = 0; i <= 3; i++) {
+    const v = Math.round(minV + (i / 3) * (maxV - minV));
+    const y = yOf(v);
+    svg += `<line x1="${L}" y1="${y.toFixed(1)}" x2="${W - R}" y2="${y.toFixed(1)}" stroke="#e6ebf2" />`;
+    svg += `<text x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748b">${v}</text>`;
+  }
+
+  // Raw mean dashed line if any exam has assigned total
+  if (loadedPts.some(x => x.avgTr != null)) {
+    let rawPath = "";
+    pts.forEach((pt, idx) => {
+      if (!pt.loaded || pt.avgTr == null) return;
+      const x = xOf(idx), y = yOf(pt.avgTr);
+      const prevOk = idx > 0 && pts[idx - 1].loaded && pts[idx - 1].avgTr != null;
+      rawPath += `${prevOk ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)} `;
+    });
+    if (rawPath) svg += `<path d="${rawPath}" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" />`;
+  }
+
+  // Main final-score mean line
+  let mainPath = "";
+  pts.forEach((pt, idx) => {
+    if (!pt.loaded) return;
+    const x = xOf(idx), y = yOf(pt.avgTf);
+    const prevOk = idx > 0 && pts[idx - 1].loaded;
+    mainPath += `${prevOk ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)} `;
+  });
+  if (mainPath) svg += `<path d="${mainPath}" fill="none" stroke="#0f6b6e" stroke-width="2.5" />`;
+
+  pts.forEach((pt, idx) => {
+    const x = xOf(idx);
+    const isCur = pt.item.id === currentExamId;
+    const shortT = pt.item.title.replace(/\(24-1班\)|（24-1班）|\(1班\)|（1班）/g, "").trim().slice(0, 9);
+    svg += `<text x="${x.toFixed(1)}" y="${H - 20}" text-anchor="middle" font-size="11" font-weight="${isCur ? "700" : "500"}" fill="${isCur ? "#0f6b6e" : "#161615"}">${escHtml(shortT)}</text>`;
+    if (pt.item.date) {
+      svg += `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#64748b">${escHtml(pt.item.date)}</text>`;
+    }
+    if (!pt.loaded) return;
+    const y = yOf(pt.avgTf);
+    if (isCur) {
+      svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="rgba(15,107,110,0.18)" />`;
+    }
+    svg += `<circle class="cx-dot" data-eid="${escHtml(pt.item.id)}" data-idx="${idx}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isCur ? 6 : 5}" fill="${isCur ? "#0f6b6e" : "#ffffff"}" stroke="#0f6b6e" stroke-width="2.5" style="cursor:pointer" />`;
+    svg += `<text x="${x.toFixed(1)}" y="${(y - 10).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f6b6e" paint-order="stroke" stroke="#ffffff" stroke-width="3">${pt.avgTf.toFixed(1)}</text>`;
+  });
+  svg += "</svg>";
+  box.innerHTML = svg;
+
+  box.querySelectorAll(".cx-dot").forEach(el => {
+    el.addEventListener("mousemove", e => {
+      const pt = pts[Number(el.dataset.idx)];
+      if (!pt) return;
+      let html = `<strong>${escHtml(pt.item.title)}</strong>${pt.item.date ? " (" + escHtml(pt.item.date) + ")" : ""}`;
+      html += `<br>全班均分：${pt.avgTf.toFixed(1)} 分${pt.avgTr != null ? `（原始均 ${pt.avgTr.toFixed(1)}）` : ""} · ${pt.n} 人`;
+      html += `<br><span style="color:#a7f3d0">点击圆点切换到这场考试</span>`;
+      showTip(tip, box.parentElement, e.clientX, e.clientY, html);
+    });
+    el.addEventListener("mouseleave", () => hideTip(tip));
+    el.addEventListener("click", () => {
+      const eid = el.dataset.eid;
+      if (eid && eid !== currentExamId) switchToExam(eid);
+    });
+  });
 }
 
 function renderExamTrendStrip(ctx) {
@@ -2758,7 +2918,7 @@ function renderExamTrendStrip(ctx) {
   examCatalog.forEach(item => {
     const ds = item.id === currentExamId ? dataset : item.dataset;
     if (!ds || !Array.isArray(ds.students)) return;
-    const stu = ds.students.find(s => s.name === targetName);
+    const stu = ds.students.find(s => canonName(s.name) === canonName(targetName));
     if (stu) {
       matches.push({
         id: item.id,
@@ -2788,8 +2948,8 @@ function renderExamTrendStrip(ctx) {
   });
 }
 
-async function ensureTrendExamsLoaded() {
-  const targets = examCatalog.filter(x => trendSelectedExamIds.has(x.id) && !x.dataset && x.file);
+async function ensureTrendExamsLoaded(loadAll = false) {
+  const targets = examCatalog.filter(x => (loadAll || trendSelectedExamIds.has(x.id)) && !x.dataset && x.file);
   if (!targets.length) return;
   trendLoading = true;
   const noteEl = document.getElementById("trendLoadNote");
@@ -2799,12 +2959,13 @@ async function ensureTrendExamsLoaded() {
     if (item.dataset && item.dataset.students) item.studentCount = item.dataset.students.length;
   }));
   trendLoading = false;
+  if (activeTab === "overview") renderClassExamTrend(getViewContext());
   if (activeTab === "trend") renderTrendTab(getViewContext());
+  if (activeTab === "groups") renderGroupsTab(getViewContext());
 }
 
 function renderTrendTab(ctx) {
   const { p, c } = ctx;
-  if (!p) return;
 
   // Ensure valid selection fallback
   if (trendSelectedExamIds.size === 0 && examCatalog.length) {
@@ -2842,7 +3003,12 @@ function renderTrendTab(ctx) {
     ? `正在加载 ${unloadedCount} 场考试数据...`
     : `已选 ${selectedExams.length} / ${orderedCatalog.length} 场考试`;
 
-  document.getElementById("trendExamSelectTitle").textContent = `选择参与综合对比的考试（${dName(p)}${c ? " vs " + dName(c) : ""}）`;
+  document.getElementById("trendExamSelectTitle").textContent = p
+    ? `选择参与综合对比的考试（${dName(p)}${c ? " vs " + dName(c) : ""}）`
+    : `选择参与综合对比的考试（全班进步榜）`;
+
+  renderClassProgressBoard(selectedExams, p);
+  if (!p) return;
 
   // Gather student metrics across selected loaded exams
   const records = selectedExams.map(item => {
@@ -2853,8 +3019,8 @@ function renderTrendTab(ctx) {
     const list = ds.students;
     const activeSubjects = getActiveSubjects(list);
     const stats = buildContextStats(list, activeSubjects);
-    const stu = list.find(s => s.name === p.name) || null;
-    const cmpStu = c ? (list.find(s => s.name === c.name) || null) : null;
+    const stu = list.find(s => canonName(s.name) === canonName(p.name)) || null;
+    const cmpStu = c ? (list.find(s => canonName(s.name) === canonName(c.name)) || null) : null;
     const rank = stu ? getGroupRank(stu, "tf", list) : null;
     const pct = rank != null ? (rank / list.length) * 100 : null;
     const cmpRank = cmpStu ? getGroupRank(cmpStu, "tf", list) : null;
@@ -3133,6 +3299,502 @@ function renderTrendTab(ctx) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
   });
+}
+
+function renderClassProgressBoard(selectedExams, p) {
+  const noteEl = document.getElementById("classProgressNote");
+  const starEl = document.getElementById("progressStarGrid");
+  const thead = document.querySelector("#classProgressTable thead");
+  const tbody = document.querySelector("#classProgressTable tbody");
+  const loaded = selectedExams.filter(ex => (ex.id === currentExamId ? dataset : ex.dataset)?.students?.length);
+  if (loaded.length < 2) {
+    noteEl.textContent = "需至少勾选 2 场已加载考试以对比全班进步幅度";
+    starEl.innerHTML = "";
+    thead.innerHTML = "";
+    tbody.innerHTML = "";
+    return;
+  }
+
+  const firstEx = loaded[0];
+  const lastEx = loaded[loaded.length - 1];
+  const firstList = (firstEx.id === currentExamId ? dataset : firstEx.dataset).students;
+  const lastList = (lastEx.id === currentExamId ? dataset : lastEx.dataset).students;
+
+  const firstMap = new Map();
+  firstList.forEach(s => {
+    firstMap.set(canonName(s.name), { s, rank: getGroupRank(s, "tf", firstList) });
+  });
+
+  const rows = [];
+  lastList.forEach(s => {
+    const cname = canonName(s.name);
+    const f = firstMap.get(cname);
+    if (!f || f.rank == null) return;
+    const lastRank = getGroupRank(s, "tf", lastList);
+    if (lastRank == null) return;
+    const rankGain = f.rank - lastRank;
+    const scoreGain = Math.round(((s.tf ?? 0) - (f.s.tf ?? 0)) * 10) / 10;
+    const grp = getStudentGroup(s.name);
+    rows.push({ s, firstRank: f.rank, lastRank, rankGain, firstTf: f.s.tf, lastTf: s.tf, scoreGain, grp });
+  });
+
+  rows.sort((a, b) => b.rankGain - a.rankGain || b.scoreGain - a.scoreGain);
+  noteEl.textContent = `对比基准：${firstEx.date || firstEx.title} → ${lastEx.date || lastEx.title}（共 ${rows.length} 人）`;
+
+  const topStars = rows.filter(r => r.rankGain > 0).slice(0, 4);
+  starEl.innerHTML = topStars.map((r, idx) => `
+    <div class="card">
+      <div class="kpi-label">进步之星 #${idx + 1}${r.grp ? " · " + escHtml(r.grp.name) : ""}</div>
+      <div class="kpi-val num good">+${r.rankGain} <span class="unit">名</span></div>
+      <div class="kpi-sub num"><strong>${escHtml(dName(r.s))}</strong> · 班${r.firstRank} → 班${r.lastRank}（${r.scoreGain >= 0 ? "+" : ""}${fmtNum(r.scoreGain)}分）</div>
+    </div>
+  `).join("");
+
+  thead.innerHTML = `<tr>
+    <th class="r">进步榜</th>
+    <th>姓名</th>
+    <th>学习小组</th>
+    <th class="r">首场班排</th>
+    <th class="r">最新班排</th>
+    <th class="r">名次变化</th>
+    <th class="r">总分变化</th>
+    <th class="c">操作</th>
+  </tr>`;
+
+  tbody.innerHTML = rows.map((r, i) => {
+    const isP = p && canonName(p.name) === canonName(r.s.name);
+    const col = r.rankGain > 0 ? "var(--good)" : (r.rankGain < 0 ? "var(--bad)" : "var(--muted)");
+    const gainTxt = r.rankGain > 0 ? `↑ ${r.rankGain}` : (r.rankGain < 0 ? `↓ ${Math.abs(r.rankGain)}` : "持平");
+    return `<tr class="${isP ? "row-primary" : ""}">
+      <td class="r num">${i + 1}</td>
+      <td><strong>${escHtml(dName(r.s))}</strong>${isP ? ' <span class="tag primary">主视角</span>' : ""}</td>
+      <td>${r.grp ? `<span class="tag">${escHtml(r.grp.name)}</span>` : "-"}</td>
+      <td class="r num">${r.firstRank} <small style="color:var(--muted)">(${fmtNum(r.firstTf)})</small></td>
+      <td class="r num"><strong>${r.lastRank}</strong> <small style="color:var(--muted)">(${fmtNum(r.lastTf)})</small></td>
+      <td class="r num" style="color:${col};font-weight:700">${gainTxt}</td>
+      <td class="r num" style="color:${r.scoreGain >= 0 ? "var(--good)" : "var(--bad)"}">${r.scoreGain >= 0 ? "+" : ""}${fmtNum(r.scoreGain)}</td>
+      <td class="c"><button type="button" class="btn btn-sm ${isP ? "active" : ""}" data-prog-pick="${r.s.rowIndex}">看此人</button></td>
+    </tr>`;
+  }).join("");
+
+  tbody.querySelectorAll("[data-prog-pick]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      primaryIdx = Number(btn.dataset.progPick);
+      if (compareIdx === primaryIdx) compareIdx = null;
+      baselineConfirmed = false;
+      renderAll();
+    });
+  });
+}
+
+const GROUP_COLORS = ["#0f6b6e", "#b45309", "#157347", "#c23b2b", "#4338ca", "#0e7490", "#be185d", "#65a30d", "#475569"];
+
+function renderGroupsTab(ctx) {
+  const { list, activeSubjects, stats, p, c } = ctx;
+  const classMeanTf = stats.tf.mean;
+
+  // Compute current exam group stats
+  const groupRows = STUDY_GROUPS.map((g, gIdx) => {
+    const members = list.filter(s => g.members.some(m => canonName(m) === canonName(s.name)));
+    const tfs = members.map(s => s.tf).filter(v => v != null).sort((a, b) => a - b);
+    const trs = members.map(s => s.tr).filter(v => v != null);
+    const avgTf = tfs.length ? tfs.reduce((a, b) => a + b, 0) / tfs.length : 0;
+    const avgTr = trs.length ? trs.reduce((a, b) => a + b, 0) / trs.length : 0;
+    const medTf = tfs.length ? (tfs.length % 2 ? tfs[(tfs.length - 1) / 2] : (tfs[tfs.length / 2 - 1] + tfs[tfs.length / 2]) / 2) : 0;
+    const sdTf = tfs.length > 1 ? Math.sqrt(tfs.reduce((a, x) => a + (x - avgTf) ** 2, 0) / tfs.length) : 0;
+    const maxTf = tfs.length ? tfs[tfs.length - 1] : 0;
+    const minTf = tfs.length ? tfs[0] : 0;
+    return {
+      ...g,
+      color: GROUP_COLORS[gIdx % GROUP_COLORS.length],
+      members,
+      count: members.length,
+      avgTf,
+      avgTr,
+      diffClass: avgTf - classMeanTf,
+      medTf,
+      sdTf,
+      maxTf,
+      minTf
+    };
+  });
+
+  // Ranks by avgTf and avgTr
+  const byTf = groupRows.slice().sort((a, b) => b.avgTf - a.avgTf);
+  const byTr = groupRows.slice().sort((a, b) => b.avgTr - a.avgTr);
+  groupRows.forEach(g => {
+    g.rankTf = 1 + byTf.findIndex(x => x.id === g.id);
+    g.rankTr = 1 + byTr.findIndex(x => x.id === g.id);
+  });
+
+  // My Group KPI Banner if student selected
+  const myCard = document.getElementById("myGroupCard");
+  const myGrp = p ? getStudentGroup(p.name) : null;
+  if (p && myGrp) {
+    const grObj = groupRows.find(g => g.id === myGrp.id);
+    const sortedMem = grObj.members.slice().sort((a, b) => (b.tf ?? -1) - (a.tf ?? -1));
+    const myGrpRank = 1 + sortedMem.findIndex(s => canonName(s.name) === canonName(p.name));
+    const diffGrp = (p.tf ?? 0) - grObj.avgTf;
+    myCard.classList.remove("hidden");
+    myCard.innerHTML = `
+      <div class="toolbar" style="margin-bottom:4px">
+        <strong style="font-size:15px">${escHtml(dName(p))} 所属小组：${escHtml(grObj.name)}</strong>
+        <span class="tag primary">小组全班第 ${grObj.rankTf} / 9 名</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:18px;font-size:13px;color:var(--ink-2)">
+        <span>组内排名：<strong class="num" style="color:var(--primary)">第 ${myGrpRank} / ${grObj.count} 名</strong></span>
+        <span>小组赋分均分：<strong class="num">${grObj.avgTf.toFixed(1)}</strong></span>
+        <span>小组原始均分：<strong class="num">${grObj.avgTr.toFixed(1)}</strong></span>
+        <span>较本组均分：<strong class="num" style="color:${diffGrp >= 0 ? "var(--good)" : "var(--bad)"}">${diffGrp >= 0 ? "+" : ""}${diffGrp.toFixed(1)}</strong></span>
+      </div>
+    `;
+    if (!pickedGroupId) pickedGroupId = grObj.id;
+  } else {
+    myCard.classList.add("hidden");
+  }
+
+  document.getElementById("groupBoardNote").textContent = `全班均分 ${classMeanTf.toFixed(1)} · 共 9 组`;
+
+  const sortArrow = k => groupSortState.key === k ? (groupSortState.dir === "asc" ? " ▲" : " ▼") : "";
+  const bThead = document.querySelector("#groupBoardTable thead");
+  bThead.innerHTML = `<tr>
+    <th class="r sortable" data-gsort="rankTf">组排${sortArrow("rankTf")}</th>
+    <th>小组名称</th>
+    <th class="r">人数</th>
+    <th class="r sortable" data-gsort="avgTf">赋分均分${sortArrow("avgTf")}</th>
+    <th class="r sortable" data-gsort="avgTr">原始分均分${sortArrow("avgTr")}</th>
+    <th class="r">较班均</th>
+    <th class="r sortable" data-gsort="medTf">组内中位${sortArrow("medTf")}</th>
+    <th class="r sortable" data-gsort="sdTf">组内标准差${sortArrow("sdTf")}</th>
+    <th class="r">最高 / 最低</th>
+  </tr>`;
+
+  bThead.querySelectorAll("[data-gsort]").forEach(th => {
+    th.addEventListener("click", () => {
+      const k = th.dataset.gsort;
+      if (groupSortState.key === k) groupSortState.dir = groupSortState.dir === "asc" ? "desc" : "asc";
+      else {
+        groupSortState.key = k;
+        groupSortState.dir = (k === "rankTf" || k === "sdTf") ? "asc" : "desc";
+      }
+      renderGroupsTab(getViewContext());
+    });
+  });
+
+  const sortedGroups = groupRows.slice().sort((a, b) => {
+    const va = a[groupSortState.key] ?? 0, vb = b[groupSortState.key] ?? 0;
+    return groupSortState.dir === "asc" ? va - vb : vb - va;
+  });
+
+  const bTbody = document.querySelector("#groupBoardTable tbody");
+  bTbody.innerHTML = sortedGroups.map(g => {
+    const isSel = pickedGroupId === g.id;
+    const isMy = myGrp && myGrp.id === g.id;
+    const dCol = g.diffClass >= 0 ? "var(--good)" : "var(--bad)";
+    return `<tr class="${isSel ? "row-primary" : ""}" data-pick-grp="${escHtml(g.id)}" style="cursor:pointer">
+      <td class="r num"><strong>${g.rankTf}</strong></td>
+      <td><span class="dot-ind" style="background:${g.color};margin-right:6px"></span><strong>${escHtml(g.name)}</strong>${isMy ? ' <span class="tag primary">我所在组</span>' : ""}</td>
+      <td class="r num">${g.count}</td>
+      <td class="r num"><strong>${g.avgTf.toFixed(1)}</strong></td>
+      <td class="r num">${g.avgTr.toFixed(1)} <small style="color:var(--muted)">(排${g.rankTr})</small></td>
+      <td class="r num" style="color:${dCol};font-weight:700">${g.diffClass >= 0 ? "+" : ""}${g.diffClass.toFixed(1)}</td>
+      <td class="r num">${fmtNum(g.medTf)}</td>
+      <td class="r num">${g.sdTf.toFixed(1)}</td>
+      <td class="r num">${fmtNum(g.maxTf)} / ${fmtNum(g.minTf)}</td>
+    </tr>`;
+  }).join("");
+
+  bTbody.querySelectorAll("[data-pick-grp]").forEach(tr => {
+    tr.addEventListener("click", () => {
+      pickedGroupId = pickedGroupId === tr.dataset.pickGrp ? null : tr.dataset.pickGrp;
+      renderGroupsTab(getViewContext());
+    });
+  });
+
+  // Render picked group members
+  const detailBox = document.getElementById("groupMemberDetailBox");
+  const pickedGrp = groupRows.find(g => g.id === pickedGroupId);
+  if (pickedGrp) {
+    detailBox.classList.remove("hidden");
+    const memSorted = pickedGrp.members.slice().sort(compareStudentsForRank);
+    detailBox.innerHTML = `
+      <div class="toolbar" style="margin-bottom:8px">
+        <strong style="font-size:13.5px">${escHtml(pickedGrp.name)} 成员明细（赋分均 ${pickedGrp.avgTf.toFixed(1)} · 原始均 ${pickedGrp.avgTr.toFixed(1)}）</strong>
+        <button type="button" class="btn btn-sm" id="btnCloseGrpDetail">收起</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th class="r">组排</th><th class="r">班排</th><th>姓名</th>
+            <th class="r">${dataset.hasAssignedTotal ? "赋分总分" : "总分"}</th>
+            ${dataset.hasAssignedTotal ? `<th class="r">原始总分</th>` : ""}
+            <th class="r">较组均</th><th class="c">操作</th>
+          </tr></thead>
+          <tbody>
+            ${memSorted.map((s, idx) => {
+              const gr = getGroupRank(s, "tf", list);
+              const dg = (s.tf ?? 0) - pickedGrp.avgTf;
+              const isP = p && s.rowIndex === p.rowIndex;
+              const isC = c && s.rowIndex === c.rowIndex;
+              return `<tr class="${isP ? "row-primary" : ""}">
+                <td class="r num"><strong>${idx + 1}</strong></td>
+                <td class="r num">${gr ?? "-"}</td>
+                <td><strong>${anonymize ? escHtml(pickedGrp.name + " · 第" + (idx + 1) + "名") : escHtml(s.name)}</strong>${isP ? ' <span class="tag primary">主视角</span>' : (isC ? ' <span class="tag compare">对比</span>' : "")}</td>
+                <td class="r num"><strong>${fmtNum(s.tf)}</strong></td>
+                ${dataset.hasAssignedTotal ? `<td class="r num">${fmtNum(s.tr)}</td>` : ""}
+                <td class="r num" style="color:${dg >= 0 ? "var(--good)" : "var(--bad)"}">${dg >= 0 ? "+" : ""}${dg.toFixed(1)}</td>
+                <td class="c">
+                  <button type="button" class="btn btn-sm ${isP ? "active" : ""}" data-g-pick="${s.rowIndex}">看此人</button>
+                  <button type="button" class="btn btn-sm ${isC ? "compare-active" : ""}" data-g-cmp="${s.rowIndex}" ${(!p || isP) ? "disabled" : ""}>对比</button>
+                </td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+    document.getElementById("btnCloseGrpDetail").addEventListener("click", () => {
+      pickedGroupId = null;
+      renderGroupsTab(getViewContext());
+    });
+    detailBox.querySelectorAll("[data-g-pick]").forEach(b => {
+      b.addEventListener("click", () => {
+        primaryIdx = Number(b.dataset.gPick);
+        if (compareIdx === primaryIdx) compareIdx = null;
+        baselineConfirmed = false;
+        renderAll();
+      });
+    });
+    detailBox.querySelectorAll("[data-g-cmp]").forEach(b => {
+      b.addEventListener("click", () => {
+        const idx = Number(b.dataset.gCmp);
+        compareIdx = compareIdx === idx ? null : idx;
+        renderAll();
+      });
+    });
+  } else {
+    detailBox.classList.add("hidden");
+  }
+
+  // Subject average comparison across 9 groups
+  const countingSubjs = activeSubjects.filter(sub => !(sub.isScaled && sub.rawId && activeSubjects.some(x => x.id === sub.rawId))).map(sub => {
+    const sc = activeSubjects.find(x => x.isScaled && x.rawId === sub.id);
+    return sc || sub;
+  });
+  const gsThead = document.querySelector("#groupSubjTable thead");
+  const gsTbody = document.querySelector("#groupSubjTable tbody");
+  gsThead.innerHTML = `<tr>
+    <th>小组</th>
+    ${countingSubjs.map(sub => `<th class="r">${escHtml(sub.label.replace(/\(原始\)|\(赋分\)|原$|赋$/g, ""))}</th>`).join("")}
+  </tr>`;
+
+  const subMeans = {};
+  countingSubjs.forEach(sub => {
+    const vals = groupRows.map(g => {
+      const arr = g.members.map(s => s.scores[sub.id]).filter(v => v != null);
+      return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+    });
+    const validVals = vals.filter(v => v != null);
+    subMeans[sub.id] = {
+      vals,
+      max: validVals.length ? Math.max(...validVals) : null,
+      min: validVals.length ? Math.min(...validVals) : null
+    };
+  });
+
+  gsTbody.innerHTML = byTf.map(g => {
+    const gIdx = groupRows.findIndex(x => x.id === g.id);
+    return `<tr>
+      <td><strong>${escHtml(g.name)}</strong></td>
+      ${countingSubjs.map(sub => {
+        const v = subMeans[sub.id].vals[gIdx];
+        if (v == null) return `<td class="r num">-</td>`;
+        const isMax = Math.abs(v - subMeans[sub.id].max) < 0.05;
+        const isMin = Math.abs(v - subMeans[sub.id].min) < 0.05;
+        const style = isMax ? "color:var(--good);font-weight:700" : (isMin ? "color:var(--bad);font-weight:700" : "");
+        return `<td class="r num" style="${style}">${v.toFixed(1)}</td>`;
+      }).join("")}
+    </tr>`;
+  }).join("");
+
+  // Group multi-exam trend & progress
+  if (trendSelectedExamIds.size === 0 && examCatalog.length) {
+    examCatalog.forEach(x => trendSelectedExamIds.add(x.id));
+  }
+  const orderedCatalog = examCatalog.slice().sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  const gPickerEl = document.getElementById("groupExamPicker");
+  gPickerEl.innerHTML = orderedCatalog.map(item => {
+    const checked = trendSelectedExamIds.has(item.id);
+    const shortName = item.title.replace(/\(24-1班\)|（24-1班）|\(1班\)|（1班）/g, "").trim();
+    return `<label class="trend-pick-chip ${checked ? "checked" : ""}">
+      <input type="checkbox" data-grp-pick="${escHtml(item.id)}" ${checked ? "checked" : ""} />
+      <span>${item.date ? escHtml(item.date.slice(5)) + " · " : ""}${escHtml(shortName)}</span>
+    </label>`;
+  }).join("");
+
+  gPickerEl.querySelectorAll("[data-grp-pick]").forEach(cb => {
+    cb.addEventListener("change", () => {
+      if (cb.checked) trendSelectedExamIds.add(cb.dataset.grpPick);
+      else trendSelectedExamIds.delete(cb.dataset.grpPick);
+      ensureTrendExamsLoaded().then(() => renderGroupsTab(getViewContext()));
+      renderGroupsTab(getViewContext());
+    });
+  });
+
+  document.getElementById("btnGrpModeAssigned").classList.toggle("active", groupYMode === "assigned");
+  document.getElementById("btnGrpModeRaw").classList.toggle("active", groupYMode === "raw");
+  document.getElementById("btnGrpModeRank").classList.toggle("active", groupYMode === "rank");
+
+  const selExams = orderedCatalog.filter(x => trendSelectedExamIds.has(x.id));
+  const unloaded = selExams.filter(x => !x.dataset && x.file).length;
+  if (unloaded > 0 && !trendLoading) ensureTrendExamsLoaded();
+  document.getElementById("groupTrendNote").textContent = unloaded > 0 ? `正在加载 ${unloaded} 场考试...` : `已选 ${selExams.length} 场考试`;
+
+  const gTrendBox = document.getElementById("groupTrendChartBox");
+  const gTrendTip = document.getElementById("groupTrendChartTip");
+  const loadedEx = selExams.filter(ex => (ex.id === currentExamId ? dataset : ex.dataset)?.students?.length);
+
+  if (loadedEx.length < 2) {
+    gTrendBox.innerHTML = "<div class='sec-note'>请至少勾选 2 场已加载考试以查看小组均分波动。</div>";
+    document.querySelector("#groupProgressTable thead").innerHTML = "";
+    document.querySelector("#groupProgressTable tbody").innerHTML = "";
+    return;
+  }
+
+  const examGroupSeries = loadedEx.map(ex => {
+    const ds = ex.id === currentExamId ? dataset : ex.dataset;
+    const stus = ds.students;
+    const gMap = new Map();
+    const gList = STUDY_GROUPS.map(g => {
+      const mems = stus.filter(s => g.members.some(m => canonName(m) === canonName(s.name)));
+      const avgTf = mems.length ? mems.reduce((a, s) => a + (s.tf ?? 0), 0) / mems.length : null;
+      const avgTr = mems.length ? mems.reduce((a, s) => a + (s.tr ?? 0), 0) / mems.length : null;
+      return { id: g.id, avgTf, avgTr };
+    });
+    const rSort = gList.slice().sort((a, b) => (b.avgTf ?? -1) - (a.avgTf ?? -1));
+    gList.forEach(item => {
+      item.rank = item.avgTf != null ? (1 + rSort.findIndex(x => x.id === item.id)) : null;
+      gMap.set(item.id, item);
+    });
+    return { ex, gMap };
+  });
+
+  const valOf = item => groupYMode === "rank" ? item.rank : (groupYMode === "raw" ? item.avgTr : item.avgTf);
+  const allY = examGroupSeries.flatMap(s => Array.from(s.gMap.values()).map(valOf)).filter(v => v != null);
+  const minY = groupYMode === "rank" ? 1 : Math.floor(Math.min(...allY) / 10) * 10 - 10;
+  const maxY = groupYMode === "rank" ? 9 : Math.ceil(Math.max(...allY) / 10) * 10 + 10;
+
+  const W = 920, H = 280, L = 52, R = 120, T = 22, B = 44;
+  const cw = W - L - R, ch = H - T - B;
+  const xOf = idx => examGroupSeries.length === 1 ? L + cw / 2 : L + (idx / (examGroupSeries.length - 1)) * cw;
+  const yOf = v => groupYMode === "rank"
+    ? T + ((v - 1) / 8) * ch
+    : T + ch - ((v - minY) / Math.max(1, maxY - minY)) * ch;
+
+  let svg = `<svg class="viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="学习小组历次均分波动图">`;
+  const yTicks = groupYMode === "rank" ? [1, 3, 5, 7, 9] : [0, 1, 2, 3].map(i => Math.round(minY + (i / 3) * (maxY - minY)));
+  yTicks.forEach(tv => {
+    const y = yOf(tv);
+    svg += `<line x1="${L}" y1="${y.toFixed(1)}" x2="${W - R}" y2="${y.toFixed(1)}" stroke="#e6ebf2" />`;
+    svg += `<text x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748b">${groupYMode === "rank" ? "第" + tv + "名" : tv}</text>`;
+  });
+  examGroupSeries.forEach((s, idx) => {
+    const x = xOf(idx);
+    const shortT = s.ex.title.replace(/\(24-1班\)|（24-1班）|\(1班\)|（1班）/g, "").trim().slice(0, 8);
+    svg += `<text x="${x.toFixed(1)}" y="${H - 22}" text-anchor="middle" font-size="11" font-weight="600" fill="#161615">${escHtml(shortT)}</text>`;
+    if (s.ex.date) svg += `<text x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#64748b">${escHtml(s.ex.date.slice(5))}</text>`;
+  });
+
+  groupRows.forEach(g => {
+    const isHL = pickedGroupId === g.id || (myGrp && myGrp.id === g.id);
+    const opacity = (!pickedGroupId && !myGrp) || isHL ? 0.92 : 0.25;
+    let dPath = "";
+    let lastPt = null;
+    examGroupSeries.forEach((s, idx) => {
+      const v = valOf(s.gMap.get(g.id));
+      if (v == null) return;
+      const x = xOf(idx), y = yOf(v);
+      dPath += `${dPath ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)} `;
+      lastPt = { x, y, v };
+    });
+    if (dPath) {
+      svg += `<path d="${dPath}" fill="none" stroke="${g.color}" stroke-width="${isHL ? 2.8 : 1.7}" opacity="${opacity}" />`;
+    }
+    examGroupSeries.forEach((s, idx) => {
+      const item = s.gMap.get(g.id);
+      const v = valOf(item);
+      if (v == null) return;
+      const x = xOf(idx), y = yOf(v);
+      svg += `<circle class="gt-dot" data-gid="${escHtml(g.id)}" data-eidx="${idx}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isHL ? 4.5 : 3.5}" fill="${g.color}" opacity="${opacity}" style="cursor:pointer" />`;
+    });
+    if (lastPt) {
+      svg += `<text x="${W - R + 8}" y="${(lastPt.y + 4).toFixed(1)}" font-size="11" font-weight="${isHL ? "700" : "500"}" fill="${g.color}" opacity="${Math.max(0.55, opacity)}">${escHtml(g.name)} (${groupYMode === "rank" ? "第" + lastPt.v : lastPt.v.toFixed(1)})</text>`;
+    }
+  });
+  svg += "</svg>";
+  gTrendBox.innerHTML = svg;
+
+  gTrendBox.querySelectorAll(".gt-dot").forEach(el => {
+    el.addEventListener("mousemove", e => {
+      const g = groupRows.find(x => x.id === el.dataset.gid);
+      const ser = examGroupSeries[Number(el.dataset.eidx)];
+      if (!g || !ser) return;
+      const item = ser.gMap.get(g.id);
+      const html = `<strong>${escHtml(g.name)}</strong> · ${escHtml(ser.ex.title)}<br>赋分均分：${item.avgTf?.toFixed(1) ?? "-"} · 原始均分：${item.avgTr?.toFixed(1) ?? "-"} · 组均第 ${item.rank ?? "-"} 名`;
+      showTip(gTrendTip, gTrendBox.parentElement, e.clientX, e.clientY, html);
+    });
+    el.addEventListener("mouseleave", () => hideTip(gTrendTip));
+  });
+
+  // Group progress table (first loaded vs last loaded)
+  const firstSer = examGroupSeries[0];
+  const lastSer = examGroupSeries[examGroupSeries.length - 1];
+  const firstStus = (firstSer.ex.id === currentExamId ? dataset : firstSer.ex.dataset).students;
+  const lastStus = (lastSer.ex.id === currentExamId ? dataset : lastSer.ex.dataset).students;
+
+  const gpThead = document.querySelector("#groupProgressTable thead");
+  const gpTbody = document.querySelector("#groupProgressTable tbody");
+  gpThead.innerHTML = `<tr>
+    <th>小组</th>
+    <th class="r">首场组排 / 均分</th>
+    <th class="r">最新组排 / 均分</th>
+    <th class="r">组排变化</th>
+    <th class="r">均分变化</th>
+    <th>组内进步之星</th>
+  </tr>`;
+
+  const gpRows = groupRows.map(g => {
+    const fItem = firstSer.gMap.get(g.id);
+    const lItem = lastSer.gMap.get(g.id);
+    const rankShift = (fItem?.rank != null && lItem?.rank != null) ? (fItem.rank - lItem.rank) : 0;
+    const scoreShift = (fItem?.avgTf != null && lItem?.avgTf != null) ? (lItem.avgTf - fItem.avgTf) : 0;
+    // Find best improving member in group
+    let star = null;
+    g.members.forEach(ls => {
+      const fs = firstStus.find(x => canonName(x.name) === canonName(ls.name));
+      if (!fs) return;
+      const fr = getGroupRank(fs, "tf", firstStus);
+      const lr = getGroupRank(ls, "tf", lastStus);
+      if (fr != null && lr != null) {
+        const gain = fr - lr;
+        if (!star || gain > star.gain) star = { s: ls, gain, fr, lr };
+      }
+    });
+    return { g, fItem, lItem, rankShift, scoreShift, star };
+  }).sort((a, b) => b.rankShift - a.rankShift || b.scoreShift - a.scoreShift);
+
+  gpTbody.innerHTML = gpRows.map(r => {
+    const rCol = r.rankShift > 0 ? "var(--good)" : (r.rankShift < 0 ? "var(--bad)" : "var(--muted)");
+    const rTxt = r.rankShift > 0 ? `↑ ${r.rankShift}` : (r.rankShift < 0 ? `↓ ${Math.abs(r.rankShift)}` : "持平");
+    return `<tr>
+      <td><span class="dot-ind" style="background:${r.g.color};margin-right:6px"></span><strong>${escHtml(r.g.name)}</strong></td>
+      <td class="r num">第${r.fItem?.rank ?? "-"} · ${r.fItem?.avgTf?.toFixed(1) ?? "-"}</td>
+      <td class="r num"><strong>第${r.lItem?.rank ?? "-"}</strong> · ${r.lItem?.avgTf?.toFixed(1) ?? "-"}</td>
+      <td class="r num" style="color:${rCol};font-weight:700">${rTxt}</td>
+      <td class="r num" style="color:${r.scoreShift >= 0 ? "var(--good)" : "var(--bad)"}">${r.scoreShift >= 0 ? "+" : ""}${r.scoreShift.toFixed(1)}</td>
+      <td>${r.star && r.star.gain > 0 ? `<span class="tag good">${escHtml(dName(r.star.s))} ↑${r.star.gain}名 (班${r.star.fr}→${r.star.lr})</span>` : "-"}</td>
+    </tr>`;
+  }).join("");
 }
 
 const DRAG_PALETTE = ["#c23b2b", "#ea580c", "#d97706", "#ca8a04", "#64748b", "#b45309"];
@@ -4770,96 +5432,21 @@ document.getElementById("rosterSearch").addEventListener("input", () => {
   renderRosterTable(getViewContext());
 });
 
-// Import modal handlers
-document.getElementById("btnOpenImport").addEventListener("click", () => {
-  document.getElementById("importStatus").className = "status-banner";
-  document.getElementById("importModal").classList.add("open");
-});
-document.getElementById("btnCloseImport").addEventListener("click", () => {
-  document.getElementById("importModal").classList.remove("open");
-});
-document.getElementById("importModal").addEventListener("click", e => {
-  if (e.target === e.currentTarget) e.currentTarget.classList.remove("open");
-});
 document.getElementById("pngModal").addEventListener("click", e => {
   if (e.target === e.currentTarget) e.currentTarget.classList.remove("open");
 });
 
-const dropzone = document.getElementById("dropzone");
-const fileInput = document.getElementById("fileInput");
-dropzone.addEventListener("click", () => fileInput.click());
-fileInput.addEventListener("change", e => {
-  if (e.target.files && e.target.files[0]) handleUploadedFile(e.target.files[0]);
-  fileInput.value = "";
+document.getElementById("btnGrpModeAssigned").addEventListener("click", () => {
+  groupYMode = "assigned";
+  renderGroupsTab(getViewContext());
 });
-dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
-dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-dropzone.addEventListener("drop", e => {
-  e.preventDefault();
-  dropzone.classList.remove("dragover");
-  if (e.dataTransfer.files && e.dataTransfer.files[0]) handleUploadedFile(e.dataTransfer.files[0]);
+document.getElementById("btnGrpModeRaw").addEventListener("click", () => {
+  groupYMode = "raw";
+  renderGroupsTab(getViewContext());
 });
-
-// Page-wide drag-and-drop
-let dragDepth = 0;
-window.addEventListener("dragenter", e => {
-  if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files")) {
-    dragDepth++;
-    document.getElementById("pageDropOverlay").classList.add("active");
-  }
-});
-window.addEventListener("dragleave", () => {
-  dragDepth = Math.max(0, dragDepth - 1);
-  if (dragDepth === 0) document.getElementById("pageDropOverlay").classList.remove("active");
-});
-window.addEventListener("dragover", e => e.preventDefault());
-window.addEventListener("drop", e => {
-  e.preventDefault();
-  dragDepth = 0;
-  document.getElementById("pageDropOverlay").classList.remove("active");
-  if (e.dataTransfer.files && e.dataTransfer.files[0] && e.target !== dropzone && !dropzone.contains(e.target)) {
-    handleUploadedFile(e.dataTransfer.files[0]);
-  }
-});
-
-document.getElementById("btnLoadPickedSheet").addEventListener("click", async () => {
-  if (!pendingWorkbook) return;
-  try {
-    const idx = Number(document.getElementById("sheetSelect").value);
-    const sh = pendingWorkbook.wb.sheets[idx];
-    const grid = await pendingWorkbook.wb.loadSheetGrid(sh.target);
-    const ds = buildDatasetFromGrid(grid, pendingWorkbook.baseTitle + " - " + sh.name);
-    applyImportedDataset(ds);
-  } catch (err) {
-    setImportStatus("工作表解析失败：" + err.message, true);
-  }
-});
-
-document.getElementById("btnPasteExample").addEventListener("click", () => {
-  document.getElementById("pasteInput").value =
-`班级\t考号\t姓名\t选科\t总分(物理)(赋分)\t总分(物理)\t语文\t数学\t英语\t物理\t化学(赋分)\t化学\t生物(赋分)\t生物
-24-1班\t1001\t张三\t物化生\t615\t575\t116\t124\t131\t82\t91\t71\t91\t71
-24-1班\t1002\t李四\t物化生\t562\t518\t104\t110\t112\t68\t86\t62\t82\t59`;
-});
-
-document.getElementById("btnClearPaste").addEventListener("click", () => {
-  document.getElementById("pasteInput").value = "";
-  document.getElementById("importStatus").className = "status-banner";
-});
-
-document.getElementById("btnParsePaste").addEventListener("click", () => {
-  const txt = document.getElementById("pasteInput").value;
-  if (!txt.trim()) {
-    setImportStatus("请先粘贴表格内容", true);
-    return;
-  }
-  try {
-    const grid = parseDelimitedTextToGrid(txt);
-    const ds = buildDatasetFromGrid(grid, "粘贴导入成绩表");
-    applyImportedDataset(ds);
-  } catch (err) {
-    setImportStatus("解析失败：" + (err && err.message ? err.message : String(err)), true);
-  }
+document.getElementById("btnGrpModeRank").addEventListener("click", () => {
+  groupYMode = "rank";
+  renderGroupsTab(getViewContext());
 });
 
 async function fetchJsonDataset(url, fallbackTitle = BUILTIN_TITLE) {
@@ -5000,27 +5587,6 @@ async function resetToBuiltin() {
   showToast("已恢复默认成绩数据");
 }
 
-document.getElementById("examSelect").addEventListener("change", e => {
-  if (e.target.value) switchToExam(e.target.value);
-});
-document.getElementById("btnOpenHistory").addEventListener("click", () => {
-  renderHistoryModal();
-  document.getElementById("historyModal").classList.add("open");
-});
-document.getElementById("btnCloseHistory").addEventListener("click", () => {
-  document.getElementById("historyModal").classList.remove("open");
-});
-document.getElementById("historyModal").addEventListener("click", e => {
-  if (e.target === e.currentTarget) e.currentTarget.classList.remove("open");
-});
-document.getElementById("btnExportExamJson").addEventListener("click", () => {
-  exportExamJson(dataset, dataset.title);
-});
-document.getElementById("btnModalResetDefault").addEventListener("click", async () => {
-  await resetToBuiltin();
-  setImportStatus("已恢复默认成绩数据。");
-});
-
 // Initial boot
 (async function boot() {
   const builtinEntry = {
@@ -5056,13 +5622,7 @@ document.getElementById("btnModalResetDefault").addEventListener("click", async 
     } catch (_) {}
   }
 
-  const localArchive = loadLocalArchive().map(x => ({
-    ...x,
-    source: "local",
-    dataset: x.dataset ? ensureClassRanks(x.dataset) : null
-  })).filter(x => x.dataset);
-
-  examCatalog = onlineEntries.concat(localArchive);
+  examCatalog = onlineEntries;
   examCatalog.forEach(x => trendSelectedExamIds.add(x.id));
 
   let savedActiveId = null;
@@ -5086,6 +5646,7 @@ document.getElementById("btnModalResetDefault").addEventListener("click", async 
 
   pickInitialSelections();
   renderAll();
+  ensureTrendExamsLoaded(true);
 })();
 </script>
 </body>
