@@ -129,11 +129,23 @@
   </section>
 
   <div class="subnav-bar hidden" id="personalSubnav">
-    <div class="seg-group" role="tablist" aria-label="个人分析二级页面">
-      <button type="button" class="btn active" id="btnPersonalSubSummary">个人总览</button>
-      <button type="button" class="btn" id="btnPersonalSubDiag">强弱科深度诊断（二级页）</button>
+    <div class="seg-group" role="tablist" aria-label="个人分析子页面">
+      <button type="button" class="btn active" data-psub="summary">个人总览</button>
+      <button type="button" class="btn" data-psub="charts">偏离与雷达图</button>
+      <button type="button" class="btn" data-psub="drag">拖后腿与明细</button>
+      <button type="button" class="btn" data-psub="compare">双人对比 & 散点</button>
     </div>
-    <span class="sec-note" id="personalSubHint">一级看各科得分总览，二级展开雷达图、偏离度与拖后腿拆解</span>
+    <span class="sec-note" id="personalSubHint">每页聚焦一项分析，点击上方按钮切换</span>
+  </div>
+
+  <div class="subnav-bar hidden" id="classSubnav">
+    <div class="seg-group" role="tablist" aria-label="全班数据子页面">
+      <button type="button" class="btn active" data-csub="summary">均分与各科</button>
+      <button type="button" class="btn" data-csub="trend">历次均分走势</button>
+      <button type="button" class="btn" data-csub="dist">分化与分段分布</button>
+      <button type="button" class="btn" data-csub="scatter">散点分布</button>
+    </div>
+    <span class="sec-note">全班整体数据分页查看</span>
   </div>
 
   <section class="section" id="classExamTrendSec" style="margin-top:0;margin-bottom:14px" aria-label="历次考试全班平均分走势与切换">
@@ -190,7 +202,7 @@
       </div>
     </div>
     <div id="personalAnalysisBody">
-    <div class="two-col">
+    <div class="two-col" id="personalChartsPair">
       <div class="card">
         <div class="toolbar">
           <strong style="font-size:14px" id="zChartTitle">各科相对基线偏离度（Z-Score）</strong>
@@ -221,7 +233,7 @@
       </div>
     </div>
 
-    <div class="card" id="dragBreakdownCard" style="margin-top:14px">
+    <div class="card" id="dragBreakdownCard" style="margin-top:0">
       <div class="toolbar" style="margin-bottom:4px">
         <strong style="font-size:14px" id="dragTitle">拖后腿科目占比拆解</strong>
         <span class="sec-note" id="dragSummaryNote"></span>
@@ -376,25 +388,32 @@
     </div>
   </section>
 
-  <section class="section hidden" id="trendEmptySec">
-    <div class="card" style="text-align:center;padding:36px 20px">
+  <section class="section hidden" id="trendSec" aria-label="历次考试综合趋势">
+    <div class="subnav-bar" id="trendSubnav">
+      <div class="seg-group" role="tablist" aria-label="历次趋势子页面">
+        <button type="button" class="btn active" data-tsub="chart">走势折线图</button>
+        <button type="button" class="btn" data-tsub="heatmap">各科热力矩阵</button>
+        <button type="button" class="btn" data-tsub="table">历次成绩明细</button>
+        <button type="button" class="btn" data-tsub="progress">全班跨考进退步榜</button>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="btn btn-sm active" id="btnTrendCycleScope" title="点击循环切换：非成七 → 全部 → 仅成七">范围：非成七</button>
+        <button type="button" class="btn btn-sm" id="btnTrendSelectAll">全选</button>
+        <button type="button" class="btn btn-sm" id="btnTrendSelectRecent3">近 3 场</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="trendEmptySec" style="text-align:center;padding:36px 20px">
       <div style="font-size:16px;font-weight:700;color:var(--ink);margin-bottom:6px">请先选择一位主视角学生</div>
-      <div style="font-size:13px;color:var(--muted);margin-bottom:14px">在上方下拉框、概览散点图或花名册选定学生后，即可汇总多场考试的班排走势、各科强弱变化与稳定性诊断。</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:14px">在上方下拉框、全班散点图或花名册选定学生后，即可查看该生的历次走势、热力矩阵与成绩明细；也可直接点击上方「全班跨考进退步榜」查看全班对比。</div>
       <button type="button" class="btn btn-primary" id="btnTrendGoRoster">去花名册选人</button>
     </div>
-  </section>
 
-  <section class="section hidden" id="trendSec" aria-label="历次考试综合趋势">
-    <div class="card" style="margin-bottom:14px">
+    <div class="card" id="trendPickerCard" style="margin-bottom:14px;padding:12px 16px">
       <div class="toolbar" style="margin-bottom:8px">
         <div>
-          <strong style="font-size:14px" id="trendExamSelectTitle">选择参与综合对比的考试</strong>
+          <strong style="font-size:13.5px" id="trendExamSelectTitle">参与对比的考试</strong>
           <span class="sec-note" id="trendLoadNote" style="margin-left:8px"></span>
-        </div>
-        <div class="btn-group">
-          <button type="button" class="btn btn-sm active" id="btnTrendCycleScope" title="点击循环切换：非成七 → 全部 → 仅成七">范围：非成七</button>
-          <button type="button" class="btn btn-sm" id="btnTrendSelectAll">全选所有考试</button>
-          <button type="button" class="btn btn-sm" id="btnTrendSelectRecent3">仅选近 3 场</button>
         </div>
       </div>
       <div class="trend-exam-picker" id="trendExamPicker"></div>
@@ -403,7 +422,7 @@
     <div id="trendPersonalArea">
       <div class="kpi-grid" id="trendKpiGrid" style="margin-bottom:14px"></div>
 
-      <div class="card" style="margin-bottom:14px">
+      <div class="card" id="trendChartCard" style="margin-bottom:14px">
         <div class="toolbar">
           <div>
             <strong style="font-size:14.5px" id="trendChartTitle">历次考试总分分数走势</strong>
@@ -424,7 +443,7 @@
         </div>
       </div>
 
-      <div class="card" style="margin-bottom:14px">
+      <div class="card" id="trendHeatmapCard" style="margin-bottom:14px">
         <div class="toolbar">
           <strong style="font-size:14px">各科历次表现热力矩阵（得分 / 班排）</strong>
           <span class="sec-note">按 Z-Score 着色 · 右侧汇总多场平均 Z 分与班排波动极差</span>
@@ -437,7 +456,7 @@
         </div>
       </div>
 
-      <div class="card" style="margin-bottom:14px">
+      <div class="card" id="trendSummaryCard" style="margin-bottom:14px">
         <div class="toolbar">
           <strong style="font-size:14px">历次考试成绩汇总明细</strong>
           <span class="sec-note" id="trendTableNote"></span>
@@ -471,11 +490,13 @@
 
   <section class="section hidden" id="groupsSec" aria-label="学习小组统计与对比">
     <div class="subnav-bar" id="groupSubnav">
-      <div class="seg-group" role="tablist" aria-label="学习小组二级页面">
-        <button type="button" class="btn active" id="btnGroupSubBoard">本场实力榜</button>
-        <button type="button" class="btn" id="btnGroupSubMatrix">强弱全景矩阵 & 进步榜（二级页）</button>
+      <div class="seg-group" role="tablist" aria-label="学习小组子页面">
+        <button type="button" class="btn active" data-gsub="board">本场实力榜</button>
+        <button type="button" class="btn" data-gsub="matrix">强弱全景矩阵</button>
+        <button type="button" class="btn" data-gsub="subjects">各科均分对比</button>
+        <button type="button" class="btn" data-gsub="progress">跨考进步榜</button>
       </div>
-      <span class="sec-note">点击实力榜中的任意小组行，可在下方展开该组详细成员与各科表现</span>
+      <span class="sec-note" id="groupSubHint">点击实力榜中的任意小组行，可在下方展开该组详细信息</span>
     </div>
 
     <div id="groupPageBoard">
@@ -519,7 +540,9 @@
           </table>
         </div>
       </div>
+    </div>
 
+    <div id="groupPageSubjects" class="hidden">
       <div class="card" style="margin-bottom:14px">
         <div class="toolbar">
           <span class="toolbar-title">本场各科小组平均分对比</span>
@@ -532,7 +555,9 @@
           </table>
         </div>
       </div>
+    </div>
 
+    <div id="groupPageProgress" class="hidden">
       <div class="card">
         <div class="toolbar">
           <span class="toolbar-title">跨考小组进步榜与组内进步之星</span>
@@ -1406,8 +1431,10 @@ let trendYMode = "score"; // "score" | "rank" | "pct"
 let trendSubjectKey = "total"; // "total" | "rawTotal" | famKey
 let trendLoading = false;
 let examScope = "non_chengdu"; // "non_chengdu" | "all" | "chengdu"
-let personalSubTab = "summary"; // "summary" | "diag"
-let groupSubTab = "board"; // "board" | "matrix"
+let personalSubTab = "summary"; // "summary" | "charts" | "drag" | "compare"
+let classSubTab = "summary"; // "summary" | "trend" | "dist" | "scatter"
+let trendSubTab = "chart"; // "chart" | "heatmap" | "table" | "progress"
+let groupSubTab = "board"; // "board" | "matrix" | "subjects" | "progress"
 let homeUpExpanded = false;
 let homeDownExpanded = false;
 let groupMatrixMode = "assigned"; // "assigned" | "diff" | "raw"
@@ -1892,31 +1919,61 @@ function renderAll() {
   document.getElementById("homeSpotlightSec")?.classList.toggle("hidden", !isOverview);
   document.getElementById("personalGateSec")?.classList.toggle("hidden", !isPersonal || hasP);
   document.getElementById("personalSubnav")?.classList.toggle("hidden", !isPersonal || !hasP);
+  document.getElementById("classSubnav")?.classList.toggle("hidden", !isClassData);
 
   const isPersonalSummary = isPersonal && hasP && personalSubTab === "summary";
-  const isPersonalDiag = isPersonal && hasP && personalSubTab === "diag";
+  const isPersonalCharts = isPersonal && hasP && personalSubTab === "charts";
+  const isPersonalDrag = isPersonal && hasP && personalSubTab === "drag";
+  const isPersonalCompare = isPersonal && hasP && personalSubTab === "compare";
 
-  document.getElementById("btnPersonalSubSummary")?.classList.toggle("active", personalSubTab === "summary");
-  document.getElementById("btnPersonalSubDiag")?.classList.toggle("active", personalSubTab === "diag");
+  if ((isPersonalCharts || isPersonalDrag) && hasP && !baselineConfirmed) {
+    baselineConfirmed = true;
+  }
+  const showPersonalDetails = hasP && baselineConfirmed;
+
+  document.querySelectorAll("[data-psub]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.psub === personalSubTab);
+  });
+  document.querySelectorAll("[data-csub]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.csub === classSubTab);
+  });
   document.getElementById("personalDiagCta")?.classList.toggle("hidden", !isPersonalSummary);
 
-  document.getElementById("classExamTrendSec").classList.toggle("hidden", !isClassData);
-  document.getElementById("kpiGrid").classList.toggle("hidden", !(isPersonalSummary || isClassData));
-  document.getElementById("scoreOverviewSec").classList.toggle("hidden", !(isPersonalSummary || isClassData));
-  document.getElementById("personalChartsSec").classList.toggle("hidden", !isPersonalDiag);
-  document.getElementById("personalAnalysisBody").classList.toggle("hidden", !showDetails);
-  document.getElementById("baselineGateHint").classList.toggle("hidden", showDetails);
-  document.getElementById("baselinePickerTitle").textContent = showDetails
+  const isClassSummary = isClassData && classSubTab === "summary";
+  const isClassTrend = isClassData && classSubTab === "trend";
+  const isClassDist = isClassData && classSubTab === "dist";
+  const isClassScatter = isClassData && classSubTab === "scatter";
+
+  document.getElementById("classExamTrendSec").classList.toggle("hidden", !isClassTrend);
+  document.getElementById("kpiGrid").classList.toggle("hidden", !(isPersonalSummary || isClassSummary));
+  document.getElementById("scoreOverviewSec").classList.toggle("hidden", !(isPersonalSummary || isClassSummary));
+  document.getElementById("personalChartsSec").classList.toggle("hidden", !(isPersonalCharts || isPersonalDrag));
+  document.getElementById("personalChartsPair")?.classList.toggle("hidden", !isPersonalCharts);
+  document.getElementById("dragBreakdownCard")?.classList.toggle("hidden", !isPersonalDrag);
+  document.getElementById("personalAnalysisBody").classList.toggle("hidden", !(isPersonalCharts || isPersonalDrag) || !showPersonalDetails);
+  document.getElementById("baselineGateHint").classList.toggle("hidden", showPersonalDetails);
+  document.getElementById("baselinePickerTitle").textContent = showPersonalDetails
     ? `各科偏离度、得分率与拖后腿诊断（当前基线：${ctx.baseline.label}）`
     : `请先为 ${dName(ctx.p)} 选择对比基线`;
-  document.getElementById("classDiagSec").classList.toggle("hidden", !isClassData);
-  document.getElementById("subjTableSec").classList.toggle("hidden", !isPersonalDiag || !showDetails);
-  document.getElementById("scatterAndDiffSec").classList.toggle("hidden", !(isPersonalDiag || isClassData));
+  document.getElementById("classDiagSec").classList.toggle("hidden", !isClassDist);
+  document.getElementById("subjTableSec").classList.toggle("hidden", !isPersonalDrag || !showPersonalDetails);
+  document.getElementById("scatterAndDiffSec").classList.toggle("hidden", !(isPersonalCompare || isClassScatter));
   document.getElementById("simEmptySec").classList.toggle("hidden", !isSim || showDetails);
   document.getElementById("simSec").classList.toggle("hidden", !isSim || !showDetails);
-  document.getElementById("trendEmptySec").classList.add("hidden");
   document.getElementById("trendSec").classList.toggle("hidden", !isTrend);
-  document.getElementById("trendPersonalArea").classList.toggle("hidden", !isTrend || !hasP);
+  document.querySelectorAll("[data-tsub]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tsub === trendSubTab);
+  });
+  const isTrendProgress = isTrend && trendSubTab === "progress";
+  const showTrendPersonal = isTrend && hasP && !isTrendProgress;
+  document.getElementById("trendPickerCard")?.classList.toggle("hidden", !isTrend || (!hasP && !isTrendProgress));
+  document.getElementById("trendEmptySec").classList.toggle("hidden", !isTrend || hasP || isTrendProgress);
+  document.getElementById("trendPersonalArea").classList.toggle("hidden", !showTrendPersonal);
+  document.getElementById("trendKpiGrid")?.classList.toggle("hidden", !showTrendPersonal || trendSubTab !== "chart");
+  document.getElementById("trendChartCard")?.classList.toggle("hidden", !showTrendPersonal || trendSubTab !== "chart");
+  document.getElementById("trendHeatmapCard")?.classList.toggle("hidden", !showTrendPersonal || trendSubTab !== "heatmap");
+  document.getElementById("trendSummaryCard")?.classList.toggle("hidden", !showTrendPersonal || trendSubTab !== "table");
+  document.getElementById("classProgressCard")?.classList.toggle("hidden", !isTrendProgress);
   document.getElementById("groupsSec").classList.toggle("hidden", !isGroups);
   document.getElementById("rosterSec").classList.toggle("hidden", !isRoster);
 
@@ -1952,13 +2009,17 @@ function renderAll() {
     } else if (isPersonalSummary) {
       renderKpis(ctx);
       renderScoreOverview(ctx);
-    } else if (isPersonalDiag) {
-      if (showDetails) {
+    } else if (isPersonalCharts) {
+      if (showPersonalDetails) {
         renderZChart(ctx);
         renderRadarChart(ctx);
+      }
+    } else if (isPersonalDrag) {
+      if (showPersonalDetails) {
         renderDragBreakdown(ctx);
         renderSubjectTable(ctx);
       }
+    } else if (isPersonalCompare) {
       renderScatterAndDiff(ctx);
     }
   }
@@ -3210,11 +3271,14 @@ function renderGroupsTab(ctx) {
   const { list, activeSubjects, stats, p, c } = ctx;
   const classMeanTf = stats.tf.mean;
 
-  // Sync sub-page tabs (Board vs Matrix)
-  document.getElementById("btnGroupSubBoard")?.classList.toggle("active", groupSubTab === "board");
-  document.getElementById("btnGroupSubMatrix")?.classList.toggle("active", groupSubTab === "matrix");
+  // Sync sub-page tabs (Board / Matrix / Subjects / Progress)
+  document.querySelectorAll("[data-gsub]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.gsub === groupSubTab);
+  });
   document.getElementById("groupPageBoard")?.classList.toggle("hidden", groupSubTab !== "board");
   document.getElementById("groupPageMatrix")?.classList.toggle("hidden", groupSubTab !== "matrix");
+  document.getElementById("groupPageSubjects")?.classList.toggle("hidden", groupSubTab !== "subjects");
+  document.getElementById("groupPageProgress")?.classList.toggle("hidden", groupSubTab !== "progress");
 
   // Compute current exam group stats
   const groupRows = STUDY_GROUPS.map((g, gIdx) => {
@@ -5341,33 +5405,43 @@ document.getElementById("gateStudentSelect")?.addEventListener("change", e => {
   renderAll();
 });
 
-document.getElementById("btnPersonalSubSummary")?.addEventListener("click", () => {
-  personalSubTab = "summary";
-  renderAll();
+document.querySelectorAll("[data-psub]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    personalSubTab = btn.dataset.psub;
+    if (personalSubTab === "charts" || personalSubTab === "drag") baselineConfirmed = true;
+    renderAll();
+  });
 });
 
-document.getElementById("btnPersonalSubDiag")?.addEventListener("click", () => {
-  personalSubTab = "diag";
-  baselineConfirmed = true;
-  renderAll();
+document.querySelectorAll("[data-csub]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    classSubTab = btn.dataset.csub;
+    renderAll();
+  });
+});
+
+document.querySelectorAll("[data-tsub]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    trendSubTab = btn.dataset.tsub;
+    renderAll();
+  });
 });
 
 document.getElementById("btnGoPersonalDiag")?.addEventListener("click", () => {
-  personalSubTab = "diag";
+  personalSubTab = "charts";
   baselineConfirmed = true;
   renderAll();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
-document.getElementById("btnGroupSubBoard")?.addEventListener("click", () => {
-  groupSubTab = "board";
-  renderGroupsTab(getViewContext());
-});
-
-document.getElementById("btnGroupSubMatrix")?.addEventListener("click", () => {
-  groupSubTab = "matrix";
-  ensureTrendExamsLoaded().then(() => renderGroupsTab(getViewContext()));
-  renderGroupsTab(getViewContext());
+document.querySelectorAll("[data-gsub]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    groupSubTab = btn.dataset.gsub;
+    if (groupSubTab !== "board") {
+      ensureTrendExamsLoaded().then(() => renderGroupsTab(getViewContext()));
+    }
+    renderGroupsTab(getViewContext());
+  });
 });
 
 document.getElementById("btnToggleHomeUpAll")?.addEventListener("click", () => {
