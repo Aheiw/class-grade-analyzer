@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>班级成绩交互分析器 | 一键导入 · 选人对比 · 匿名排名 · PNG导出</title>
-<link rel="stylesheet" href="./theme.css?v=20261210a" />
+<link rel="stylesheet" href="./theme.css?v=20261210b" />
 </head>
 <body>
 
@@ -91,7 +91,7 @@
         <div class="toolbar" style="margin-bottom:10px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="toolbar-title">进步之星 Top 3</span>
-            <span class="star-slogan">名次跃升</span>
+            <span class="star-slogan">！？强强？！</span>
           </div>
           <span class="sec-note" id="homeUpNote"></span>
         </div>
@@ -106,7 +106,7 @@
         <div class="toolbar" style="margin-bottom:10px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="toolbar-title">退步之星 Top 3</span>
-            <span class="star-slogan">重点关注</span>
+            <span class="star-slogan">！？弱弱？！</span>
           </div>
           <span class="sec-note" id="homeDownNote"></span>
         </div>
@@ -473,7 +473,7 @@
     <div class="card" id="classProgressCard">
       <div class="toolbar">
         <div>
-          <strong style="font-size:14.5px">全班跨考进退步榜</strong>
+          <strong style="font-size:14.5px">全班跨考进退步榜 · ！？强强？！ & ！？弱弱？！</strong>
           <span class="sec-note" id="classProgressNote" style="margin-left:8px"></span>
         </div>
       </div>
@@ -3197,7 +3197,7 @@ function renderClassProgressBoard(selectedExams, p) {
   const topStars = shift.improved.slice(0, 4);
   starEl.innerHTML = topStars.map((r, idx) => `
     <div class="card" style="border-top:2.5px solid var(--good)">
-      <div class="kpi-label"><span>进步之星 #${idx + 1}</span>${r.grp ? `<span class="tag">${escHtml(r.grp.name)}</span>` : ""}</div>
+      <div class="kpi-label"><span>！？强强？！ 进步之星 #${idx + 1}</span>${r.grp ? `<span class="tag">${escHtml(r.grp.name)}</span>` : ""}</div>
       <div class="kpi-val num good">+${r.rankGain} <span class="unit">名</span></div>
       <div class="kpi-sub num"><strong>${escHtml(dName(r.s))}</strong> · ${shift.rankPrefix}${r.firstRank} → ${shift.rankPrefix}${r.lastRank}（${r.scoreGain >= 0 ? "+" : ""}${fmtNum(r.scoreGain)}分）</div>
     </div>
@@ -3208,14 +3208,14 @@ function renderClassProgressBoard(selectedExams, p) {
       regEl.classList.remove("hidden");
       regEl.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-          <strong style="font-size:13.5px;color:var(--bad)">退步关注（共 ${shift.regressed.length} 人）</strong>
-          <span class="tag bad">名次下滑</span>
+          <strong style="font-size:13.5px;color:var(--bad)">退步之星（共 ${shift.regressed.length} 人）</strong>
+          <span class="tag bad">！？弱弱？！</span>
           <span class="sec-note">所有名次下降同学集中展示</span>
         </div>
         <div class="kpi-grid" style="margin-bottom:10px">
           ${shift.regressed.slice(0, 4).map((r, idx) => `
             <div class="card" style="border-top:2.5px solid var(--bad)">
-              <div class="kpi-label"><span>名次下滑 #${idx + 1}</span>${r.grp ? `<span class="tag">${escHtml(r.grp.name)}</span>` : ""}</div>
+              <div class="kpi-label"><span>！？弱弱？！ 退步 #${idx + 1}</span>${r.grp ? `<span class="tag">${escHtml(r.grp.name)}</span>` : ""}</div>
               <div class="kpi-val num bad">-${Math.abs(r.rankGain)} <span class="unit">名</span></div>
               <div class="kpi-sub num"><strong>${escHtml(dName(r.s))}</strong> · ${shift.rankPrefix}${r.firstRank} → ${shift.rankPrefix}${r.lastRank}（${r.scoreGain >= 0 ? "+" : ""}${fmtNum(r.scoreGain)}分）</div>
             </div>
