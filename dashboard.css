@@ -10,14 +10,7 @@ body {
 }
 button, input, select { font: inherit; color: inherit; min-width: 0; }
 .loading .wrap > :not(.exam-bar) { display: none; }
-.report-only { padding-left: 0; --content: 1320px; }
-.report-only :is(.rail, .scope-control, .topbar-inner > :not(#viewName, .mobile-mark), .wrap > :not(.exam-bar, #homeSpotlightSec)) { display: none; }
-.report-only #viewName, .report-only .mobile-mark { display: block; }
-.report-only .exam-switch { max-width: 100%; }
-.report-only .board tr { cursor: default; }
-.report-only .board td.star-student:nth-last-child(2) { font-size: 14px; }
-.report-only .wrap { padding-bottom: 36px; }
-#reportStatus { color: var(--muted); font-size: 13px; }
+.loading :is(.rail, .scope-control, .topbar, #examQuickSelect, .exam-switch .icon) { visibility: hidden; }
 button { background: none; padding: 0; border: 0; cursor: pointer; }
 button[hidden] { display: none; }
 button:disabled { cursor: default; }
@@ -136,10 +129,11 @@ a { text-decoration: none; color: inherit; }
   box-shadow: var(--shadow-md);
   border-radius: 8px;
 }
-#quickResults button { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 10px; border-radius: 4px; font-size: 13px; }
+#quickResults button { width: 100%; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: space-between; padding: 10px; border-radius: 4px; font-size: 13px; }
+#quickResults small { flex-basis: 100%; color: var(--muted); text-align: left; font-size: 12px; }
 #quickResults button:is(:hover, :focus-visible) { background: var(--primary-soft); }
 #quickResults span, #quickResults p { color: var(--muted); font-size: 12px; }
-#quickResults p { text-align: center; }
+#quickResults p { margin: 8px; line-height: 1.6; text-align: center; }
 #btnToggleAnon { height: 36px; display: flex; align-items: center; gap: 9px; color: var(--ink-2); font-size: 13px; padding: 0 4px; border-radius: 6px; }
 #btnToggleAnon i { width: 32px; height: 18px; border-radius: 20px; background: #a4b3ba; position: relative; }
 #btnToggleAnon i::before { content: ""; position: absolute; width: 14px; height: 14px; background: white; left: 2px; top: 2px; border-radius: 50%; transition: transform .18s; }

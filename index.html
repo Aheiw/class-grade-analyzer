@@ -6,7 +6,7 @@
 <title>知分 · 班级成绩分析</title>
 <link rel="icon" href="./mark.svg" />
 <link rel="stylesheet" href="./theme.css?v=20261227" />
-<link rel="stylesheet" href="./dashboard.css?v=20261230" />
+<link rel="stylesheet" href="./dashboard.css?v=public-1" />
 <link rel="stylesheet" href="./review.css?v=20261227" />
 </head>
 <body class="loading">
@@ -27,7 +27,7 @@
   </div>
   <div class="rail-foot">
     <svg class="icon"><use href="#i-School"/></svg>
-    <div><strong id="schoolName"></strong><span id="examSubtitle"></span></div>
+    <div><strong>班级成绩分析</strong><span id="examSubtitle"></span></div>
   </div>
 </nav>
 <header class="topbar">
@@ -37,10 +37,10 @@
     <strong id="viewName">班级概览</strong>
     <div class="quick-find">
       <svg class="icon"><use href="#i-Search"/></svg>
-      <input id="studentSearch" type="search" placeholder="搜索学生或考号" aria-label="搜索学生或考号" autocomplete="off" aria-controls="quickResults">
+      <input id="studentSearch" type="search" placeholder="搜总分或班排" aria-label="搜索总分或班排" autocomplete="off" aria-controls="quickResults">
       <div class="hidden" id="quickResults"></div>
     </div>
-    <button id="btnToggleAnon" aria-pressed="false" title="隐藏姓名和考号"><span>匿名模式</span><i></i></button>
+    <button id="btnToggleAnon" aria-pressed="true" title="隐藏固定代号，按班排显示"><span>匿名模式</span><i></i></button>
     <button class="btn btn-primary" id="btnReview"><svg class="icon"><use href="#i-NotebookPen"/></svg>复盘建议</button>
   </div>
 </header>
@@ -57,14 +57,13 @@
         <span id="examBasis"></span>
       </div>
     </div>
-    <span id="reportStatus" class="hidden">班级汇总 · 个人明细已加密</span>
     <div class="scope-control">
       <label id="classFilterField" class="hidden">班级<select id="classSelect" class="ctrl-select"></select></label>
       <label>对比范围
         <select id="scopeSelect" class="ctrl-select" aria-label="对比范围">
-          <option value="non_chengdu">非成七考试</option>
+          <option value="non_chengdu">非成都考试</option>
           <option value="all">全部考试</option>
-          <option value="chengdu">仅成七考试</option>
+          <option value="chengdu">仅成都考试</option>
         </select>
       </label>
     </div>
@@ -395,7 +394,7 @@
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
           <button class="btn btn-sm hidden" id="clearRange" title="清除分数段筛选"></button>
-          <input type="search" id="rosterSearch" class="ctrl-input" style="width:220px;height:32px" placeholder="筛选姓名、考号或班级排名" aria-label="筛选成绩名册" />
+          <input type="search" id="rosterSearch" class="ctrl-input" style="width:220px;height:32px" placeholder="按总分或班排筛选" aria-label="筛选成绩名册" autocomplete="off" />
         </div>
       </div>
       <div class="table-wrap">
@@ -416,7 +415,7 @@
         <button type="button" class="btn" data-tsub="progress">全班跨考进退步榜</button>
       </div>
       <div class="btn-group">
-        <button type="button" class="btn btn-sm active" id="btnTrendCycleScope" title="点击循环切换：非成七 → 全部 → 仅成七">范围：非成七</button>
+        <button type="button" class="btn btn-sm active" id="btnTrendCycleScope" title="点击循环切换：非成都 → 全部 → 仅成都">范围：非成都</button>
         <button type="button" class="btn btn-sm" id="btnTrendSelectAll">全选</button>
         <button type="button" class="btn btn-sm" id="btnTrendSelectRecent3">近 3 场</button>
       </div>
@@ -611,106 +610,94 @@
   <button type="button" class="btn btn-sm hidden" id="toastPreviewBtn" style="background:#334155;border-color:#475569;color:#ffffff">查看图片</button>
 </div>
 
-<script src="./dashboard.js?v=20261230"></script>
+<script src="./dashboard.js?v=public-1"></script>
 <script src="./review.js?v=20261227"></script>
 <script>
 // ==================== 1. Built-in 24-1 Data & Normalization ====================
-const BUILTIN_TITLE = "总分(物理)_学生成绩(方向名次)_2026120203桂林市2027届一调";
-const BUILTIN_SCHOOL = "灵川中学";
+const BUILTIN_TITLE = "桂林市2027届一调 (24-1班)";
 const BUILTIN_CLASS = "24-1班";
 const BUILTIN_TRACK = "物化生";
 const BUILTIN_EXAM_ID = "builtin_24_1";
 
 const RAW_STUDENTS = [
-  ["李小林","6496240101",671,1,1,635,1,1,126,1,1,133,1,1,139,1,1,92,1,1,92,"A",10,6,75,12,8,89,"A",25,18,70,25,18],
-  ["蒋建武","6496240104",630,2,2,600,2,2,111,25,16,111,32,20,136,4,4,86,3,2,91,"A",15,10,73,15,10,95,"A",1,1,83,1,1],
-  ["李文璨","6496240109",619,3,3,596,3,3,101,137,42,113,21,12,138,2,2,81,8,7,96,"A",1,1,92,1,1,90,"A",13,11,71,16,14],
-  ["王青璐","6496240142",613,4,4,569,6,6,119,5,4,108,42,26,135,6,6,73,22,19,90,"A",31,20,69,31,20,88,"A",37,23,65,49,30],
-  ["唐羽阳","6496240135",612,5,5,572,5,5,107,46,26,113,21,12,127,19,16,86,3,2,91,"A",15,10,73,15,10,88,"A",37,23,66,40,25],
-  ["刘莉媛","6496240117",608,6,6,563,8,8,105,66,28,116,14,9,133,11,9,77,14,11,90,"A",31,20,69,31,20,87,"A",56,34,63,64,37],
-  ["秦俊辉","6496240110",604,7,7,557,10,10,111,25,16,111,32,20,122,37,25,83,5,4,89,"A",43,26,63,57,32,88,"A",37,23,67,37,23],
-  ["李健鑫","6496240112",604,7,7,556,12,12,112,22,13,105,54,32,128,18,15,83,5,4,89,"A",43,26,64,47,28,87,"A",56,34,64,56,34],
-  ["王鑫鑫","6496240138",603,9,9,579,4,4,99,175,47,131,2,2,109,89,46,76,16,13,93,"A",4,2,81,4,2,95,"A",1,1,83,1,1],
-  ["苏明龙","6496240137",602,10,10,569,6,6,111,25,16,118,10,7,119,51,35,70,29,24,93,"A",4,2,78,9,5,91,"A",6,5,73,8,6],
-  ["卢奕昕","6496240113",601,11,11,552,14,14,114,14,9,110,38,24,130,14,11,69,32,26,87,"A",100,41,56,119,45,91,"A",6,5,73,8,6],
-  ["庾嘉洋","6496240111",595,12,12,552,14,14,114,14,9,103,63,36,129,16,13,70,29,24,91,"A",15,10,70,27,17,88,"A",37,23,66,40,25],
-  ["曾皓霆","6496240208",593,13,13,557,10,10,122,2,2,106,49,29,120,44,31,63,54,37,90,"A",31,20,69,31,20,92,"A",4,4,77,4,4],
-  ["毛馨倩","6496240133",593,13,13,541,23,23,116,9,7,114,18,11,134,8,7,53,108,47,88,"A",69,34,59,85,38,88,"A",37,23,65,49,30],
-  ["苏晋鹏","6496240123",592,15,15,550,16,16,96,246,52,121,6,3,118,58,36,77,14,11,91,"A",15,10,70,27,17,89,"A",25,18,68,33,21],
-  ["陈思妍","6496240124",592,15,15,544,19,19,111,25,16,107,45,27,134,8,7,62,58,38,88,"A",69,34,58,93,39,90,"A",13,11,72,13,11],
-  ["秦筱玥","6496240125",592,15,15,560,9,9,112,22,13,119,8,5,107,103,49,71,27,22,93,"A",4,2,80,6,4,90,"A",13,11,71,16,14],
-  ["秦伟铭","6496240103",590,18,18,553,13,13,102,118,37,111,32,20,122,37,25,75,19,16,92,"A",10,6,77,10,6,88,"A",37,23,66,40,25],
-  ["杨雷茜","6496240121",588,19,19,540,24,24,108,41,23,106,49,29,123,30,20,76,16,13,89,"A",43,26,65,43,26,86,"A",76,40,62,76,40],
-  ["桂文乐","6496240115",586,20,20,533,28,28,117,7,6,98,99,44,129,16,13,68,35,29,88,"A",69,34,60,75,35,86,"A",76,40,61,88,45],
-  ["熊梓喧","6496240143",585,21,21,543,20,20,94,285,53,109,40,25,123,30,20,79,11,8,89,"A",43,26,65,43,26,91,"A",6,5,73,8,6],
-  ["王博艺","6496240129",585,21,21,543,20,20,103,99,33,113,21,12,118,58,36,75,19,16,92,"A",10,6,75,12,8,84,"B",117,50,59,117,50],
-  ["秦金丰","6496240114",584,23,23,538,25,25,111,25,16,105,54,32,121,42,29,69,32,26,89,"A",43,26,64,47,28,89,"A",25,18,68,33,21],
-  ["苏静怡","6496240146",584,23,23,545,18,18,111,25,16,120,7,4,120,44,31,53,108,47,91,"A",15,10,71,22,14,89,"A",25,18,70,25,18],
-  ["赵子睿","6496240209",583,25,25,538,25,25,113,19,12,98,99,44,120,44,31,75,19,16,91,"A",15,10,70,27,17,86,"A",76,40,62,76,40],
-  ["蓝静怡","6496240120",582,26,26,543,20,20,116,9,7,105,54,32,137,3,3,43,215,55,90,"A",31,20,69,31,20,91,"A",6,5,73,8,6],
-  ["蒋国宇","6496240119",581,27,27,548,17,17,108,41,23,99,93,42,122,37,25,71,27,22,93,"A",4,2,81,4,2,88,"A",37,23,67,37,23],
-  ["蒋进豪","6496240134",580,28,28,532,29,29,101,137,42,103,63,36,122,37,25,78,13,10,89,"A",43,26,64,47,28,87,"A",56,34,64,56,34],
-  ["涂庭褔","6496240205",579,29,29,521,36,34,102,118,37,113,21,12,116,67,42,76,16,13,86,"A",145,48,52,158,49,86,"A",76,40,62,76,40],
-  ["王嘉怡","6496240106",578,30,30,525,34,32,99,175,47,107,45,27,125,26,19,72,25,20,87,"A",100,41,56,119,45,88,"A",37,23,66,40,25],
-  ["王靖馨","6496240147",576,31,31,515,40,37,108,41,23,112,30,18,136,4,4,58,76,43,75,"B",383,57,38,383,57,87,"A",56,34,63,64,37],
-  ["劳钦","6496240136",576,31,31,523,35,33,103,99,33,102,67,38,116,67,42,82,7,6,88,"A",69,34,60,75,35,85,"B",102,48,60,102,48],
-  ["廖家辉","6496240105",576,31,31,534,27,27,103,99,33,113,21,12,120,44,31,60,65,41,90,"A",31,20,66,38,25,90,"A",13,11,72,13,11],
-  ["冯俊豪","6496240102",573,35,34,520,38,36,93,317,54,115,16,10,121,42,29,69,32,26,88,"A",69,34,58,93,39,87,"A",56,34,64,56,34],
-  ["谢秦慷","6496240116",571,36,35,511,43,40,114,14,9,101,77,40,126,23,18,67,42,31,83,"B",219,53,48,219,53,80,"B",158,53,55,158,53],
-  ["吕娅洁","6496240144",571,36,35,521,36,34,121,4,3,98,99,44,114,74,44,61,62,39,89,"A",43,26,62,64,33,88,"A",37,23,65,49,30],
-  ["黄瀚辉","6496240203",570,38,37,529,30,30,101,137,42,100,84,41,113,78,45,79,11,8,92,"A",10,6,76,11,7,85,"B",102,48,60,102,48],
-  ["杨永健","6496240207",565,39,38,529,30,30,102,118,37,119,8,5,95,190,54,67,42,31,91,"A",15,10,73,15,10,91,"A",6,5,73,8,6],
-  ["陶玮颖","6496240130",562,41,39,507,47,41,101,137,42,117,12,8,118,58,36,58,76,43,87,"A",100,41,57,100,41,81,"B",147,51,56,147,51],
-  ["李晨勋","6496240202",561,42,40,515,40,37,105,66,28,89,167,53,117,63,39,72,25,20,87,"A",100,41,57,100,41,91,"A",6,5,75,6,5],
-  ["蒋依伶","6496240139",558,45,41,505,50,42,109,37,22,91,150,50,123,30,20,61,62,39,85,"B",167,50,51,167,50,89,"A",25,18,70,25,18],
-  ["秦瑞鸿","6496240140",551,49,42,491,59,44,102,118,37,96,114,48,117,63,39,67,42,31,83,"B",219,53,48,219,53,86,"A",76,40,61,88,45],
-  ["俸成丽","6496240132",551,49,42,514,42,39,104,84,31,113,21,12,89,250,57,64,53,36,91,"A",15,10,73,15,10,90,"A",13,11,71,16,14],
-  ["罗旋宇","6496240206",543,57,44,489,63,47,89,436,56,106,49,29,106,107,50,68,35,29,87,"A",100,41,57,100,41,87,"A",56,34,63,64,37],
-  ["王姿慧","6496240145",540,63,45,490,61,46,102,118,37,92,138,49,105,116,51,65,52,35,88,"A",69,34,61,69,34,88,"A",37,23,65,49,30],
-  ["张书娴","6496240141",539,65,46,486,66,48,118,6,5,77,281,56,123,30,20,47,165,52,84,"B",185,51,49,200,51,90,"A",13,11,72,13,11],
-  ["刘高慧","6496240128",538,67,47,498,55,43,112,22,13,81,244,55,123,30,20,42,229,56,90,"A",31,20,69,31,20,90,"A",13,11,71,16,14],
-  ["秦珺荣","6496240204",537,69,48,475,85,54,107,46,26,91,150,50,130,14,11,57,84,45,76,"B",362,56,39,362,56,76,"B",219,56,51,219,56],
-  ["蒋人琳","6496240118",536,70,49,477,81,53,103,99,33,112,30,18,98,165,52,53,108,47,84,"B",185,51,49,200,51,86,"A",76,40,62,76,40],
-  ["申逸翔","6496240201",536,70,49,478,79,52,92,352,55,86,194,54,127,19,16,67,42,31,87,"A",100,41,54,135,47,77,"B",199,55,52,199,55],
-  ["罗懿玲","6496240131",533,74,51,483,70,50,105,66,28,97,109,47,108,98,48,53,108,47,89,"A",43,26,64,47,28,81,"B",147,51,56,147,51],
-  ["秦鸿涛","6496240126",532,76,52,491,59,44,100,151,46,99,93,42,95,190,54,56,92,46,88,"A",69,34,60,75,35,94,"A",3,3,81,3,3],
-  ["申紫妍","6496240127",530,79,53,486,66,48,99,175,47,105,54,32,109,89,46,40,255,57,91,"A",15,10,71,22,14,86,"A",76,40,62,76,40],
-  ["龙妍","6496240108",525,87,54,483,70,50,88,463,57,102,67,38,97,172,53,59,72,42,91,"A",15,10,71,22,14,88,"A",37,23,66,40,25],
-  ["莫佳欣","6496240107",524,91,55,469,93,55,104,84,31,77,281,56,132,12,10,45,192,53,87,"A",100,41,57,100,41,79,"B",173,54,54,173,54],
-  ["徐奕玮","6496240148",509,117,56,451,125,56,99,175,47,91,150,50,117,63,39,50,133,51,86,"A",145,48,53,145,48,66,"C",366,57,41,366,57],
-  ["秦唐婧","6496240122",505,126,57,443,139,57,97,226,51,111,32,20,90,239,56,44,203,54,77,"B",339,55,40,339,55,86,"A",76,40,61,88,45],
-  ["毛语哲","6496240210",441,288,58,381,294,58,72,683,57,72,359,57,89,250,57,56,92,46,83,"B",219,46,48,219,46,69,"C",326,57,44,326,57]
+  ["S1004",578,30,30,525,34,32,99,175,47,107,45,27,125,26,19,72,25,20,87,"A",100,41,56,119,45,88,"A",37,23,66,40,25],
+  ["S1176",630,2,2,600,2,2,111,25,16,111,32,20,136,4,4,86,3,2,91,"A",15,10,73,15,10,95,"A",1,1,83,1,1],
+  ["S1556",582,26,26,543,20,20,116,9,7,105,54,32,137,3,3,43,215,55,90,"A",31,20,69,31,20,91,"A",6,5,73,8,6],
+  ["S1851",571,36,35,511,43,40,114,14,9,101,77,40,126,23,18,67,42,31,83,"B",219,53,48,219,53,80,"B",158,53,55,158,53],
+  ["S1902",571,36,35,521,36,34,121,4,3,98,99,44,114,74,44,61,62,39,89,"A",43,26,62,64,33,88,"A",37,23,65,49,30],
+  ["S2069",588,19,19,540,24,24,108,41,23,106,49,29,123,30,20,76,16,13,89,"A",43,26,65,43,26,86,"A",76,40,62,76,40],
+  ["S2294",576,31,31,523,35,33,103,99,33,102,67,38,116,67,42,82,7,6,88,"A",69,34,60,75,35,85,"B",102,48,60,102,48],
+  ["S2422",551,49,42,514,42,39,104,84,31,113,21,12,89,250,57,64,53,36,91,"A",15,10,73,15,10,90,"A",13,11,71,16,14],
+  ["S2706",441,288,58,381,294,58,72,683,57,72,359,57,89,250,57,56,92,46,83,"B",219,46,48,219,46,69,"C",326,57,44,326,57],
+  ["S2903",540,63,45,490,61,46,102,118,37,92,138,49,105,116,51,65,52,35,88,"A",69,34,61,69,34,88,"A",37,23,65,49,30],
+  ["S3200",583,25,25,538,25,25,113,19,12,98,99,44,120,44,31,75,19,16,91,"A",15,10,70,27,17,86,"A",76,40,62,76,40],
+  ["S3261",608,6,6,563,8,8,105,66,28,116,14,9,133,11,9,77,14,11,90,"A",31,20,69,31,20,87,"A",56,34,63,64,37],
+  ["S3319",539,65,46,486,66,48,118,6,5,77,281,56,123,30,20,47,165,52,84,"B",185,51,49,200,51,90,"A",13,11,72,13,11],
+  ["S3669",551,49,42,491,59,44,102,118,37,96,114,48,117,63,39,67,42,31,83,"B",219,53,48,219,53,86,"A",76,40,61,88,45],
+  ["S3690",585,21,21,543,20,20,94,285,53,109,40,25,123,30,20,79,11,8,89,"A",43,26,65,43,26,91,"A",6,5,73,8,6],
+  ["S3773",579,29,29,521,36,34,102,118,37,113,21,12,116,67,42,76,16,13,86,"A",145,48,52,158,49,86,"A",76,40,62,76,40],
+  ["S4159",562,41,39,507,47,41,101,137,42,117,12,8,118,58,36,58,76,43,87,"A",100,41,57,100,41,81,"B",147,51,56,147,51],
+  ["S4423",576,31,31,534,27,27,103,99,33,113,21,12,120,44,31,60,65,41,90,"A",31,20,66,38,25,90,"A",13,11,72,13,11],
+  ["S4541",530,79,53,486,66,48,99,175,47,105,54,32,109,89,46,40,255,57,91,"A",15,10,71,22,14,86,"A",76,40,62,76,40],
+  ["S4542",590,18,18,553,13,13,102,118,37,111,32,20,122,37,25,75,19,16,92,"A",10,6,77,10,6,88,"A",37,23,66,40,25],
+  ["S4546",536,70,49,478,79,52,92,352,55,86,194,54,127,19,16,67,42,31,87,"A",100,41,54,135,47,77,"B",199,55,52,199,55],
+  ["S4888",538,67,47,498,55,43,112,22,13,81,244,55,123,30,20,42,229,56,90,"A",31,20,69,31,20,90,"A",13,11,71,16,14],
+  ["S5133",543,57,44,489,63,47,89,436,56,106,49,29,106,107,50,68,35,29,87,"A",100,41,57,100,41,87,"A",56,34,63,64,37],
+  ["S5399",505,126,57,443,139,57,97,226,51,111,32,20,90,239,56,44,203,54,77,"B",339,55,40,339,55,86,"A",76,40,61,88,45],
+  ["S5444",570,38,37,529,30,30,101,137,42,100,84,41,113,78,45,79,11,8,92,"A",10,6,76,11,7,85,"B",102,48,60,102,48],
+  ["S5536",592,15,15,550,16,16,96,246,52,121,6,3,118,58,36,77,14,11,91,"A",15,10,70,27,17,89,"A",25,18,68,33,21],
+  ["S5660",524,91,55,469,93,55,104,84,31,77,281,56,132,12,10,45,192,53,87,"A",100,41,57,100,41,79,"B",173,54,54,173,54],
+  ["S6046",613,4,4,569,6,6,119,5,4,108,42,26,135,6,6,73,22,19,90,"A",31,20,69,31,20,88,"A",37,23,65,49,30],
+  ["S6144",533,74,51,483,70,50,105,66,28,97,109,47,108,98,48,53,108,47,89,"A",43,26,64,47,28,81,"B",147,51,56,147,51],
+  ["S6410",584,23,23,545,18,18,111,25,16,120,7,4,120,44,31,53,108,47,91,"A",15,10,71,22,14,89,"A",25,18,70,25,18],
+  ["S6637",612,5,5,572,5,5,107,46,26,113,21,12,127,19,16,86,3,2,91,"A",15,10,73,15,10,88,"A",37,23,66,40,25],
+  ["S7105",580,28,28,532,29,29,101,137,42,103,63,36,122,37,25,78,13,10,89,"A",43,26,64,47,28,87,"A",56,34,64,56,34],
+  ["S7225",602,10,10,569,6,6,111,25,16,118,10,7,119,51,35,70,29,24,93,"A",4,2,78,9,5,91,"A",6,5,73,8,6],
+  ["S7460",592,15,15,544,19,19,111,25,16,107,45,27,134,8,7,62,58,38,88,"A",69,34,58,93,39,90,"A",13,11,72,13,11],
+  ["S7477",558,45,41,505,50,42,109,37,22,91,150,50,123,30,20,61,62,39,85,"B",167,50,51,167,50,89,"A",25,18,70,25,18],
+  ["S7810",593,13,13,557,10,10,122,2,2,106,49,29,120,44,31,63,54,37,90,"A",31,20,69,31,20,92,"A",4,4,77,4,4],
+  ["S8017",525,87,54,483,70,50,88,463,57,102,67,38,97,172,53,59,72,42,91,"A",15,10,71,22,14,88,"A",37,23,66,40,25],
+  ["S8102",592,15,15,560,9,9,112,22,13,119,8,5,107,103,49,71,27,22,93,"A",4,2,80,6,4,90,"A",13,11,71,16,14],
+  ["S8166",565,39,38,529,30,30,102,118,37,119,8,5,95,190,54,67,42,31,91,"A",15,10,73,15,10,91,"A",6,5,73,8,6],
+  ["S8247",509,117,56,451,125,56,99,175,47,91,150,50,117,63,39,50,133,51,86,"A",145,48,53,145,48,66,"C",366,57,41,366,57],
+  ["S8291",561,42,40,515,40,37,105,66,28,89,167,53,117,63,39,72,25,20,87,"A",100,41,57,100,41,91,"A",6,5,75,6,5],
+  ["S8424",537,69,48,475,85,54,107,46,26,91,150,50,130,14,11,57,84,45,76,"B",362,56,39,362,56,76,"B",219,56,51,219,56],
+  ["S8541",601,11,11,552,14,14,114,14,9,110,38,24,130,14,11,69,32,26,87,"A",100,41,56,119,45,91,"A",6,5,73,8,6],
+  ["S8681",573,35,34,520,38,36,93,317,54,115,16,10,121,42,29,69,32,26,88,"A",69,34,58,93,39,87,"A",56,34,64,56,34],
+  ["S8749",671,1,1,635,1,1,126,1,1,133,1,1,139,1,1,92,1,1,92,"A",10,6,75,12,8,89,"A",25,18,70,25,18],
+  ["S8823",586,20,20,533,28,28,117,7,6,98,99,44,129,16,13,68,35,29,88,"A",69,34,60,75,35,86,"A",76,40,61,88,45],
+  ["S8872",536,70,49,477,81,53,103,99,33,112,30,18,98,165,52,53,108,47,84,"B",185,51,49,200,51,86,"A",76,40,62,76,40],
+  ["S8949",603,9,9,579,4,4,99,175,47,131,2,2,109,89,46,76,16,13,93,"A",4,2,81,4,2,95,"A",1,1,83,1,1],
+  ["S9135",604,7,7,557,10,10,111,25,16,111,32,20,122,37,25,83,5,4,89,"A",43,26,63,57,32,88,"A",37,23,67,37,23],
+  ["S9155",595,12,12,552,14,14,114,14,9,103,63,36,129,16,13,70,29,24,91,"A",15,10,70,27,17,88,"A",37,23,66,40,25],
+  ["S9370",604,7,7,556,12,12,112,22,13,105,54,32,128,18,15,83,5,4,89,"A",43,26,64,47,28,87,"A",56,34,64,56,34],
+  ["S9517",584,23,23,538,25,25,111,25,16,105,54,32,121,42,29,69,32,26,89,"A",43,26,64,47,28,89,"A",25,18,68,33,21],
+  ["S9518",581,27,27,548,17,17,108,41,23,99,93,42,122,37,25,71,27,22,93,"A",4,2,81,4,2,88,"A",37,23,67,37,23],
+  ["S9631",619,3,3,596,3,3,101,137,42,113,21,12,138,2,2,81,8,7,96,"A",1,1,92,1,1,90,"A",13,11,71,16,14],
+  ["S9708",576,31,31,515,40,37,108,41,23,112,30,18,136,4,4,58,76,43,75,"B",383,57,38,383,57,87,"A",56,34,63,64,37],
+  ["S9857",593,13,13,541,23,23,116,9,7,114,18,11,134,8,7,53,108,47,88,"A",69,34,59,85,38,88,"A",37,23,65,49,30],
+  ["S9866",585,21,21,543,20,20,103,99,33,113,21,12,118,58,36,75,19,16,92,"A",10,6,75,12,8,84,"B",117,50,59,117,50],
+  ["S9904",532,76,52,491,59,44,100,151,46,99,93,42,95,190,54,56,92,46,88,"A",69,34,60,75,35,94,"A",3,3,81,3,3]
 ];
-
-const NAME_ALIASES = {
-  "申翼翔": "申逸翔",
-  "涂庭福": "涂庭褔",
-  "熊梓暄": "熊梓喧",
-  "黄鑫鑫": "黄瀚辉",
-  "罗微铃": "罗懿玲"
-};
-function canonName(name) {
-  const n = String(name || "").trim();
-  return NAME_ALIASES[n] || n;
-}
 
 const STUDY_GROUPS = [
-  { id: "g1", name: "轻舟逐梦组", members: ["刘莉媛","王青璐","王嘉怡","申逸翔","涂庭褔","廖家辉"] },
-  { id: "g2", name: "心满意组", members: ["李小林","蒋进豪","苏明龙","龙妍","秦珺荣","刘高慧"] },
-  { id: "g3", name: "势如破竹组", members: ["王靖馨","曾皓霆","蒋国宇","王姿慧","庾嘉洋","李文璨","毛语哲"] },
-  { id: "g4", name: "育英楼攀登组", members: ["卢奕昕","吕娅洁","桂文乐","徐奕玮","杨永健","唐羽阳"] },
-  { id: "g5", name: "哈基组", members: ["罗旋宇","王博艺","李晨勋","申紫妍","俸成丽","秦筱玥"] },
-  { id: "g6", name: "疯狂来分组", members: ["杨雷茜","苏静怡","蒋人琳","劳钦","冯俊豪","赵子睿"] },
-  { id: "g7", name: "鸿运当头666组", members: ["蒋依伶","秦俊辉","黄瀚辉","蒋建武","秦瑞鸿","蓝静怡","毛馨倩"] },
-  { id: "g8", name: "雨怜花组", members: ["秦伟铭","谢秦慷","王鑫鑫","熊梓喧","罗懿玲","陈思妍","秦唐婧"] },
-  { id: "g9", name: "踏雪行歌组", members: ["莫佳欣","秦金丰","李健鑫","陶玮颖","张书娴","秦鸿涛","苏晋鹏"] }
+  {"id":"g1","name":"轻舟逐梦组","members":["S1004","S3261","S3773","S4423","S4546","S6046"]},
+  {"id":"g2","name":"心满意组","members":["S4888","S7105","S7225","S8017","S8424","S8749"]},
+  {"id":"g3","name":"势如破竹组","members":["S2706","S2903","S7810","S9155","S9518","S9631","S9708"]},
+  {"id":"g4","name":"育英楼攀登组","members":["S1902","S6637","S8166","S8247","S8541","S8823"]},
+  {"id":"g5","name":"哈基组","members":["S2422","S4541","S5133","S8102","S8291","S9866"]},
+  {"id":"g6","name":"疯狂来分组","members":["S2069","S2294","S3200","S6410","S8681","S8872"]},
+  {"id":"g7","name":"鸿运当头666组","members":["S1176","S1556","S3669","S5444","S7477","S9135","S9857"]},
+  {"id":"g8","name":"雨怜花组","members":["S1851","S3690","S4542","S5399","S6144","S7460","S8949"]},
+  {"id":"g9","name":"踏雪行歌组","members":["S3319","S4159","S5536","S5660","S9370","S9517","S9904"]}
 ];
+
 const STUDENT_GROUP_MAP = new Map();
 STUDY_GROUPS.forEach(g => {
-  g.members.forEach(m => STUDENT_GROUP_MAP.set(canonName(m), g));
+  g.members.forEach(code => STUDENT_GROUP_MAP.set(code, g));
 });
-function getStudentGroup(name) {
-  return STUDENT_GROUP_MAP.get(canonName(name)) || null;
+function getStudentGroup(student) {
+  return STUDENT_GROUP_MAP.get(student.code) || null;
 }
 
 const TIE_ORDER = [["yw"], ["sx"], ["yy", "xyz"], ["wl", "ls"], ["hxf", "hxr"], ["swf", "swr"], ["zzf", "zzr"], ["dlf", "dlr"]];
@@ -733,40 +720,30 @@ function compareStudentsForRank(a, b) {
   return (a.rowIndex ?? 0) - (b.rowIndex ?? 0);
 }
 
-function isCompletelyTied(a, b) {
-  if ((a.tf ?? -Infinity) !== (b.tf ?? -Infinity)) return false;
-  for (let i = 0; i < TIE_ORDER.length; i++) {
-    if (getTieSlotVal(a, TIE_ORDER[i]) !== getTieSlotVal(b, TIE_ORDER[i])) return false;
-  }
-  return true;
-}
-
 function ensureClassRanks(ds) {
-  if (!ds || !Array.isArray(ds.students)) return ds;
   const byClass = new Map();
-  ds.students.forEach(s => {
+  ds.students.forEach((s, index) => {
+    s.rowIndex = index;
     const key = s.className || "";
     if (!byClass.has(key)) byClass.set(key, []);
     byClass.get(key).push(s);
   });
   byClass.forEach(group => {
-    const sorted = group.slice().sort(compareStudentsForRank);
-    let i = 0;
-    while (i < sorted.length) {
-      let j = i + 1;
-      while (j < sorted.length && isCompletelyTied(sorted[i], sorted[j])) j++;
-      const rank = i + 1;
-      if (j - i === 1) {
-        sorted[i].classRank = rank;
-        sorted[i].anonLabel = `班级第${rank}名`;
-      } else {
-        for (let k = i; k < j; k++) {
-          sorted[k].classRank = rank;
-          sorted[k].anonLabel = `班级第${rank}名-${k - i + 1}`;
-        }
-      }
-      i = j;
-    }
+    // Keep supplied ranks. When absent, equal totals share a rank.
+    const byRank = new Map();
+    let computedRank = 1;
+    group.sort(compareStudentsForRank).forEach((s, index) => {
+      if (index && s.tf !== group[index - 1].tf) computedRank = index + 1;
+      const rank = s.tfc ?? computedRank;
+      s.classRank = rank;
+      if (!byRank.has(rank)) byRank.set(rank, []);
+      byRank.get(rank).push(s);
+    });
+    byRank.forEach((peers, rank) => {
+      peers.forEach((s, index) => {
+        s.anonLabel = `班级第${rank}名` + (peers.length > 1 ? `-${index + 1}` : "");
+      });
+    });
   });
   return ds;
 }
@@ -782,20 +759,17 @@ function buildBuiltinDataset() {
     { id: "swr", label: "生物(原始)", shortLabel: "生物原", full: 100, isScaled: false, scaledId: "swf", order: 60 },
     { id: "swf", label: "生物(赋分)", shortLabel: "生物赋", full: 100, isScaled: true,  rawId: "swr", order: 61 }
   ];
-  const students = RAW_STUDENTS.map((r, idx) => ({
-    rowIndex: idx,
-    school: BUILTIN_SCHOOL,
+  const students = RAW_STUDENTS.map(r => ({
     className: BUILTIN_CLASS,
-    id: String(r[1]),
-    name: String(r[0]),
+    code: r[0],
     track: BUILTIN_TRACK,
-    tf: r[2], tfs: r[3], tfc: r[4],
-    tr: r[5], trs: r[6], trc: r[7],
-    gainTot: r[2] - r[5],
-    scores: { yw: r[8], sx: r[11], yy: r[14], wl: r[17], hxf: r[20], hxr: r[24], swf: r[27], swr: r[31] },
-    sr:     { yw: r[9], sx: r[12], yy: r[15], wl: r[18], hxf: r[22], hxr: r[25], swf: r[29], swr: r[32] },
-    cr:     { yw: r[10], sx: r[13], yy: r[16], wl: r[19], hxf: r[23], hxr: r[26], swf: r[30], swr: r[33] },
-    grades: { hxf: r[21], swf: r[28] }
+    tf: r[1], tfs: r[2], tfc: r[3],
+    tr: r[4], trs: r[5], trc: r[6],
+    gainTot: r[1] - r[4],
+    scores: { yw: r[7], sx: r[10], yy: r[13], wl: r[16], hxf: r[19], hxr: r[23], swf: r[26], swr: r[30] },
+    sr:     { yw: r[8], sx: r[11], yy: r[14], wl: r[17], hxf: r[21], hxr: r[24], swf: r[28], swr: r[31] },
+    cr:     { yw: r[9], sx: r[12], yy: r[15], wl: r[18], hxf: r[22], hxr: r[25], swf: r[29], swr: r[32] },
+    grades: { hxf: r[20], swf: r[27] }
   }));
   return ensureClassRanks({
     isBuiltin: true,
@@ -837,7 +811,6 @@ let showRadarMean = true;
 let showRadarCompare = true;
 let sortState = { key: "tf", dir: "desc" };
 let examCatalog = [];
-let publicExam = null;
 let currentExamId = BUILTIN_EXAM_ID;
 let trendSelectedExamIds = new Set();
 let trendYMode = "score"; // "score" | "rank" | "pct"
@@ -894,8 +867,8 @@ function getScopedExams(scope = examScope) {
 }
 
 function getScopeLabel(scope = examScope) {
-  if (scope === "non_chengdu") return "非成七考试";
-  if (scope === "chengdu") return "仅成七考试";
+  if (scope === "non_chengdu") return "非成都考试";
+  if (scope === "chengdu") return "仅成都考试";
   return "全部考试";
 }
 
@@ -930,7 +903,7 @@ function computeExamRankShift(prevDs, curDs) {
     if (!Number.isFinite(prevRank) || !Number.isFinite(curRank)) return;
     const rankGain = prevRank - curRank;
     const scoreGain = Math.round((s.tf - prev.tf) * 10) / 10;
-    const grp = getStudentGroup(s.name);
+    const grp = getStudentGroup(s);
     allRows.push({
       s,
       firstRank: prevRank,
@@ -976,17 +949,12 @@ function getStudentByRowIndex(idx) {
 
 function getClassRank(student) {
   if (!student) return null;
-  return student.classRank ?? student.tfc ?? (student.rowIndex + 1);
+  return student.classRank ?? student.tfc;
 }
 
 function dName(s) {
   if (!s) return "-";
-  return anonymize ? (s.anonLabel || `班级第${getClassRank(s)}名`) : s.name;
-}
-
-function dId(s) {
-  if (!s) return "-";
-  return anonymize ? "已匿名" : (s.id || "-");
+  return anonymize ? s.anonLabel : s.code;
 }
 
 function getActiveSubjects(list) {
@@ -1024,7 +992,7 @@ function isMultiClassView() {
 function getGroupRank(student, key, list) {
   const multi = isMultiClassView();
   if (!multi) {
-    if (key === "tf" && student.tfc != null) return student.tfc;
+    if (key === "tf") return getClassRank(student);
     if (key === "tr" && student.trc != null) return student.trc;
     if (student.cr && student.cr[key] != null) return student.cr[key];
   }
@@ -1347,8 +1315,7 @@ function renderAll() {
   document.getElementById("rosterSec").classList.toggle("hidden", !isRoster);
 
   document.getElementById("scopeSelect").value = examScope;
-  const shortMap = { non_chengdu: "范围：非成七", all: "范围：全部", chengdu: "范围：仅成七" };
-  const curScopeText = shortMap[examScope] || "范围：非成七";
+  const curScopeText = "范围：" + getScopeLabel().replace(/考试$/, "");
   const tScopeBtn = document.getElementById("btnTrendCycleScope");
   if (tScopeBtn) {
     tScopeBtn.textContent = curScopeText;
@@ -1428,14 +1395,12 @@ function renderTopBar(ctx) {
   const classSummary = classFilter === "ALL"
     ? (classes.length === 1 ? classes[0] : `${classes.length} 个班级`)
     : classFilter;
-  const refStudent = p || list[0];
-  document.getElementById("schoolName").textContent = refStudent.school || BUILTIN_SCHOOL;
   document.getElementById("examSubtitle").textContent = `${classSummary} · ${list.length} 人`;
   document.getElementById("examCohort").textContent = `${classSummary} · ${list.length} 人参考`;
   document.getElementById("examDate").textContent = (curEntry?.date || "").replaceAll("-", ".");
   document.getElementById("examBasis").textContent = dataset.hasAssignedTotal ? "赋分总分" : "总分";
 
-  fillExamSelect(publicExam ? [publicExam, ...examCatalog] : examCatalog, currentExamId);
+  fillExamSelect(examCatalog, currentExamId);
 
   const badgeEl = document.getElementById("curExamBadge");
   if (badgeEl) {
@@ -1482,11 +1447,11 @@ function renderTopBar(ctx) {
   const anonBtn = document.getElementById("btnToggleAnon");
   anonBtn.classList.toggle("anon-on", anonymize);
   anonBtn.setAttribute("aria-pressed", String(anonymize));
-  anonBtn.title = anonymize ? "关闭匿名模式，显示姓名和考号" : "隐藏姓名和考号";
+  anonBtn.title = anonymize ? "关闭匿名模式，显示跨考固定代号" : "隐藏固定代号，按班排显示";
   const search = document.getElementById("studentSearch");
-  search.placeholder = anonymize ? "搜索班级名次" : "搜索姓名、考号或名次";
+  search.placeholder = anonymize ? "搜总分或班排" : "总分、班排或代号";
   search.setAttribute("aria-label", search.placeholder);
-  document.getElementById("rosterSearch").placeholder = anonymize ? "筛选班级名次" : "筛选姓名、考号或名次";
+  document.getElementById("rosterSearch").placeholder = anonymize ? "按总分或班排筛选" : "按总分、班排或代号筛选";
 
   document.getElementById("btnSwapStudents").disabled = !p || !c;
   document.getElementById("btnClearSelection").disabled = !p;
@@ -1513,11 +1478,10 @@ function renderTopBar(ctx) {
   const strip = document.getElementById("studentMetaStrip");
   const parts = [];
   if (p) {
-    if (!anonymize) parts.push(`<span>考号 <strong class="num">${escHtml(dId(p))}</strong></span>`);
     if (p.track && p.track !== "-") parts.push(`<span>${escHtml(p.track)}</span>`);
-    const grp = getStudentGroup(p.name);
+    const grp = getStudentGroup(p);
     if (grp) {
-      const grpMembers = list.filter(s => grp.members.some(m => canonName(m) === canonName(s.name)));
+      const grpMembers = list.filter(s => getStudentGroup(s) === grp);
       const grpRank = 1 + grpMembers.filter(s => (s.tf ?? -1) > (p.tf ?? -1)).length;
       parts.push(`<span>${escHtml(grp.name)} · 组排 <strong class="num">${grpRank}/${grpMembers.length}</strong></span>`);
     }
@@ -1912,15 +1876,9 @@ function meanScore(list, key) {
   return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
 }
 
-// Row indices are only stable within one exam. Avoid choosing an arbitrary namesake.
+// Row indices are local to an exam. Only the public code links different exams.
 function matchTrendStudent(list, student) {
-  if (list.includes(student)) return student;
-  const matches = list.filter(s => canonName(s.name) === canonName(student.name));
-  if (matches.length <= 1) return matches[0] || null;
-  const byId = matches.filter(s => s.id && s.id !== "-" && s.id === student.id);
-  if (byId.length === 1) return byId[0];
-  const byClass = matches.filter(s => s.className && s.className === student.className);
-  return byClass.length === 1 ? byClass[0] : null;
+  return list.find(s => s.code === student.code) || null;
 }
 
 function renderLoadNote(el, exams, label) {
@@ -1949,14 +1907,7 @@ async function ensureTrendExamsLoaded(loadAll = false) {
   trendLoading = true;
   const noteEl = document.getElementById("trendLoadNote");
   if (noteEl) noteEl.textContent = `正在加载 ${targets.length} 场历史考试数据...`;
-  await Promise.all(targets.map(async item => {
-    item.loading = true;
-    const loaded = await fetchJsonDataset(item.file, item.title);
-    if (loaded?.students?.length) item.dataset = loaded;
-    item.loading = false;
-    item.loadFailed = !item.dataset;
-    if (item.dataset) item.studentCount = item.dataset.students.length;
-  }));
+  await Promise.all(targets.map(loadExam));
   trendLoading = examCatalog.some(x => x.loading);
   if (activeTab === "overview") renderHomeSpotlight(getViewContext());
   if (activeTab === "personal" && primaryIdx != null && personalSubTab === "summary") {
@@ -2470,7 +2421,7 @@ function renderClassProgressBoard(selectedExams, p) {
 
   thead.innerHTML = `<tr>
     <th class="r">排名</th>
-    <th>${anonymize ? "末场班级名次" : "姓名"}</th>
+    <th>${anonymize ? "末场班级名次" : "学生代号"}</th>
     <th>学习小组</th>
     <th class="r">首场${shift.rankBasisLabel}</th>
     <th class="r">最新${shift.rankBasisLabel}</th>
@@ -2519,7 +2470,7 @@ function renderGroupsTab(ctx) {
   // Compute current exam group stats
   const allGroups = STUDY_GROUPS.map((g, i) => ({ ...g, color: GROUP_COLORS[i % GROUP_COLORS.length] }));
   const groupRows = allGroups.map(g => {
-    const members = list.filter(s => getStudentGroup(s.name)?.id === g.id && Number.isFinite(s.tf));
+    const members = list.filter(s => getStudentGroup(s)?.id === g.id && Number.isFinite(s.tf));
     if (!members.length) return null;
     const tfs = members.map(s => s.tf).sort((a, b) => a - b);
     const avgTf = meanScore(members, "tf");
@@ -2688,7 +2639,7 @@ function renderGroupsTab(ctx) {
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th class="r">组排</th><th class="r">班排</th><th>${anonymize ? "匿名标识" : "姓名"}</th>
+            <th class="r">组排</th><th class="r">班排</th><th>${anonymize ? "匿名标识" : "学生代号"}</th>
             <th class="r">${dataset.hasAssignedTotal ? "赋分总分" : "总分"}</th>
             ${dataset.hasAssignedTotal ? `<th class="r">原始总分</th>` : ""}
             <th class="r">较组均</th><th class="c">操作</th>
@@ -2817,7 +2768,7 @@ function renderGroupsTab(ctx) {
     const exMeanTf = meanScore(stus, "tf");
     const gMap = new Map();
     const gList = STUDY_GROUPS.map(g => {
-      const mems = stus.filter(s => getStudentGroup(s.name)?.id === g.id);
+      const mems = stus.filter(s => getStudentGroup(s)?.id === g.id);
       const avgTf = meanScore(mems, "tf");
       const avgTr = meanScore(mems, "tr");
       const diffClass = avgTf != null ? (avgTf - exMeanTf) : null;
@@ -2936,7 +2887,7 @@ function renderGroupsTab(ctx) {
     // Find best improving member in group
     let star = null;
     lastStus.forEach(ls => {
-      if (getStudentGroup(ls.name)?.id !== g.id || !Number.isFinite(ls.tf)) return;
+      if (getStudentGroup(ls)?.id !== g.id || !Number.isFinite(ls.tf)) return;
       const fs = matchTrendStudent(firstStus, ls);
       if (!Number.isFinite(fs?.tf)) return;
       const fr = getGroupRank(fs, "tf", firstStus);
@@ -3108,7 +3059,7 @@ function renderZChart(ctx) {
 
   const W = 640, rowH = c ? 56 : 48, top = 16, bottom = 28;
   const H = top + subjs.length * rowH + bottom;
-  const L = anonymize && c ? 182 : 144, R = anonymize && c ? 118 : 88, cw = W - L - R;
+  const L = c ? 196 : 144, R = c ? 132 : 88, cw = W - L - R;
   let maxAbsZ = 2.85;
   subjs.forEach(sub => {
     const st = stMap[sub.id];
@@ -3161,7 +3112,7 @@ function renderZChart(ctx) {
       const cbx = Math.min(zeroX, cx);
       const cbw = Math.max(4, Math.abs(cx - zeroX));
       svg += `<rect class="z-mark" data-sub="${escHtml(sub.id)}" x="${cbx.toFixed(1)}" y="${(cy - 4).toFixed(1)}" width="${cbw.toFixed(1)}" height="8" rx="3" fill="#d97706" opacity="0.82" style="cursor:pointer" />`;
-      const cShort = anonymize ? dName(c) : dName(c).slice(0, 1);
+      const cShort = dName(c);
       const cLabX = cz >= 0 ? cx + 6 : cx - 6;
       const cAnc = cz >= 0 ? "start" : "end";
       svg += `<text x="${cLabX.toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" text-anchor="${cAnc}" font-size="10.5" font-weight="600" fill="#d97706" paint-order="stroke" stroke="#ffffff" stroke-width="3">${escHtml(cShort)} ${fmtNum(cv)} (${rankLabel}${cr ?? "-"})</text>`;
@@ -3731,7 +3682,7 @@ function renderRosterTable(ctx) {
   thead.innerHTML = `<tr>
     <th class="r sortable" data-sort="tfc">${rankLabel}${sortArrow("tfc")}</th>
     <th class="r sortable" data-sort="tfs">校排${sortArrow("tfs")}</th>
-    <th>姓名</th>
+    <th>${anonymize ? "匿名标识" : "学生代号"}</th>
     ${isMultiClassView() ? "<th>班级</th>" : ""}
     <th class="r sortable" data-sort="tf">${dataset.hasAssignedTotal ? "赋分总分" : "总分"}${sortArrow("tf")}</th>
     ${dataset.hasAssignedTotal ? `<th class="r sortable" data-sort="tr">原始总分${sortArrow("tr")}</th><th class="r sortable" data-sort="gainTot">增益${sortArrow("gainTot")}</th>` : ""}
@@ -3906,7 +3857,7 @@ function generateSummaryPngDataUrl() {
 
   g.fillStyle = "#64748b";
   g.font = `600 12px ${fontSans}`;
-  const subStr = `${p.school && p.school !== "-" ? p.school + " · " : ""}${classFilter === "ALL" ? p.className : classFilter} · 共 ${list.length} 人${anonymize ? " · 匿名模式(班级第X名)" : ""}`;
+  const subStr = `${classFilter === "ALL" ? p.className : classFilter} · 共 ${list.length} 人${anonymize ? " · 匿名模式" : ""}`;
   g.fillText(subStr, pad + 20, 44);
 
   g.fillStyle = "#0f172a";
@@ -3920,7 +3871,7 @@ function generateSummaryPngDataUrl() {
   const rightTitle = (dataset.title || "").slice(0, 40);
   g.fillText(rightTitle, W - pad - 20, 46);
   g.fillStyle = "#64748b";
-  g.fillText(`考号：${dId(p)}`, W - pad - 20, 74);
+  g.fillText(`班排 ${getClassRank(p)} / ${list.length}`, W - pad - 20, 74);
   g.textAlign = "left";
 
   // 4 KPI Boxes
@@ -4010,7 +3961,7 @@ function generateSummaryPngDataUrl() {
     g.textAlign = "left";
   }
 
-  const zL = pad + (anonymize && c ? 186 : 146), zR = pad + leftW - (anonymize && c ? 116 : 84), zT = chartsY + 46, zB = chartsY + chartH - 34;
+  const zL = pad + (c ? 202 : 146), zR = pad + leftW - (c ? 136 : 84), zT = chartsY + 46, zB = chartsY + chartH - 34;
   const zW = zR - zL;
   let maxZ = 2.85;
   subjsZ.forEach(sub => {
@@ -4078,7 +4029,7 @@ function generateSummaryPngDataUrl() {
       g.fillStyle = "#d97706";
       g.fill();
 
-      const cShort = anonymize ? dName(c) : dName(c).slice(0, 1);
+      const cShort = dName(c);
       g.font = `600 10.5px ${fontSans}`;
       g.textAlign = cz >= 0 ? "left" : "right";
       g.fillText(`${cShort} ${fmtNum(cv)} (${rankLabel.slice(0, 1)}${cr ?? "-"})`, cz >= 0 ? cx + 6 : cx - 6, cy + 3.5);
@@ -4623,13 +4574,7 @@ document.querySelectorAll("[data-gsub]").forEach(btn => {
 
 document.getElementById("examQuickSelect")?.addEventListener("change", async e => {
   const eid = e.target.value;
-  if (publicExam && (eid === publicExam.id || currentExamId === publicExam.id)) {
-    location.assign(eid === publicExam.id ? "./" : `?exam=${encodeURIComponent(eid)}`);
-    return;
-  }
-  if (eid && eid !== currentExamId) {
-    await switchToExam(eid);
-  }
+  if (eid) await switchToExam(eid);
 });
 
 document.getElementById("btnToggleClassTrend")?.addEventListener("click", () => {
@@ -4652,42 +4597,51 @@ document.getElementById("btnGrpMatrixRaw")?.addEventListener("click", () => {
   renderGroupsTab(getViewContext());
 });
 
-async function fetchJsonDataset(url, fallbackTitle = BUILTIN_TITLE) {
-  if (location.protocol !== "http:" && location.protocol !== "https:") return null;
+async function fetchJsonDataset(entry) {
   try {
-    const res = await fetch(url, { cache: "no-cache" });
+    const res = await fetch(entry.file, { cache: "no-cache" });
     if (!res.ok) return null;
     const raw = await res.json();
-    if (!raw || !Array.isArray(raw.students) || !Array.isArray(raw.subjects)) return null;
-    return ensureClassRanks({
-      isBuiltin: true,
-      title: raw.title || fallbackTitle,
-      hasAssignedTotal: Boolean(raw.hasAssignedTotal),
-      subjects: raw.subjects,
-      students: raw.students
-    });
+    if (!Array.isArray(raw?.students) || !raw.students.length || !Array.isArray(raw.subjects)) return null;
+    if (entry.studentCount && raw.students.length !== entry.studentCount) return null;
+    const codes = raw.students.map(s => s.code);
+    if (codes.some(code => !/^S\d{4}$/.test(code)) || new Set(codes).size !== codes.length) return null;
+    return ensureClassRanks(raw);
   } catch (_) {
     return null;
   }
 }
 
+// A manual switch can coincide with the initial history preload.
+async function loadExam(entry) {
+  if (entry.dataset) return;
+  if (entry.loading) return entry.loading;
+  entry.loading = fetchJsonDataset(entry).then(data => {
+    entry.dataset = data;
+    entry.loadFailed = !data;
+    entry.loading = null;
+  });
+  return entry.loading;
+}
+
+let requestedExamId = null;
 async function switchToExam(examId) {
   const entry = examCatalog.find(x => x.id === examId);
   if (!entry) return;
-  if (!entry.dataset && entry.file) {
-    const loaded = await fetchJsonDataset(entry.file, entry.title);
-    if (!loaded) {
-      document.getElementById("examQuickSelect").value = currentExamId;
-      entry.loadFailed = true;
-      showToast("无法加载该考试数据：" + entry.title);
-      return;
+  requestedExamId = examId;
+  if (examId === currentExamId) return;
+  await loadExam(entry);
+  if (requestedExamId !== examId) return;
+  if (!entry.dataset) {
+    byId("examQuickSelect").value = currentExamId;
+    if (!getScopedExams().some(ex => ex.id === currentExamId)) {
+      const current = examCatalog.find(ex => ex.id === currentExamId);
+      applyExamScope(isChengduExam(current) ? "chengdu" : "non_chengdu", true);
     }
-    entry.dataset = loaded;
-    entry.studentCount = loaded.students.length;
+    showToast("无法加载该考试数据：" + entry.title);
+    return;
   }
-  if (!entry.dataset) return;
   const { p, c } = getViewContext();
-  entry.loadFailed = false;
   dataset = entry.dataset;
   currentExamId = entry.id;
   if (!getScopedExams().includes(entry)) applyExamScope(isChengduExam(entry) ? "chengdu" : "non_chengdu", true);
@@ -4701,109 +4655,49 @@ async function switchToExam(examId) {
   if (p && primaryIdx == null) showToast("本场没有匹配的学生记录");
 }
 
-async function openReport(entry, access) {
-  const response = await fetch(entry.file, {cache: "no-cache"});
-  if (!response.ok) throw new Error("Report unavailable");
-  const report = await response.json();
-  if (access) {
-    try {
-      const bytes = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
-      const key = await crypto.subtle.importKey("raw", bytes(access.replace(/-/g,"+").replace(/_/g,"/")), "AES-GCM", false, ["decrypt"]);
-      const decoded = await crypto.subtle.decrypt({name:"AES-GCM", iv:bytes(report.iv)}, key, bytes(report.ciphertext));
-      entry.dataset = ensureClassRanks(JSON.parse(new TextDecoder().decode(decoded)));
-      return;
-    } catch {
-      showToast("专用链接无效，仅显示班级汇总");
-    }
-  }
-  return report.summary;
+function showLoadError() {
+  byId("examTitle").textContent = "成绩暂未加载";
+  byId("examDate").innerHTML = '<button class="link-btn">重新加载</button>';
+  byId("examDate").firstElementChild.onclick = () => location.reload();
 }
 
 // Initial boot
 (async function boot() {
-  const access = new URLSearchParams(location.hash.slice(1)).get("view");
-  if (access) history.replaceState(null, "", location.pathname + location.search);
+  if (location.hash.startsWith("#view=")) history.replaceState(null, "", location.pathname + location.search);
   const params = new URLSearchParams(location.search);
   const builtinEntry = {
     id: BUILTIN_EXAM_ID,
-    title: "桂林市2027届一调（24-1班）",
+    title: BUILTIN_TITLE,
     date: "2026-12-02",
-    source: "builtin",
     studentCount: RAW_STUDENTS.length,
     dataset
   };
 
-  let onlineEntries = [builtinEntry];
-  let preferredOnlineId = BUILTIN_EXAM_ID;
-
+  examCatalog = [builtinEntry];
+  let defaultId = BUILTIN_EXAM_ID;
   if (location.protocol === "http:" || location.protocol === "https:") {
     try {
       const mRes = await fetch("./exams-manifest.json", { cache: "no-cache" });
-      if (mRes.ok) {
-        const manifest = await mRes.json();
-        if (manifest && Array.isArray(manifest.exams) && manifest.exams.length) {
-          onlineEntries = manifest.exams.map(ex => ({
-            id: ex.id,
-            title: ex.title,
-            date: ex.date || "",
-            protected: ex.protected === true,
-            source: "online",
-            file: ex.file,
-            studentCount: ex.studentCount || null,
-            dataset: null
-          })).sort((a,b) => byExamDate(b,a));
-          preferredOnlineId = manifest.defaultExamId || onlineEntries[0].id;
-        }
-      }
-    } catch (_) {}
+      if (!mRes.ok) return showLoadError();
+      const manifest = await mRes.json();
+      if (!Array.isArray(manifest?.exams) || !manifest.exams.length) return showLoadError();
+      examCatalog = manifest.exams.sort((a,b) => byExamDate(b,a));
+      defaultId = manifest.defaultExamId;
+    } catch {
+      return showLoadError();
+    }
   }
 
-  examCatalog = onlineEntries;
-  const targetId = examCatalog.some(ex => ex.id === params.get("exam")) ? params.get("exam") : preferredOnlineId;
-  const report = examCatalog.find(ex => ex.protected);
-  if (report) {
-    let summary;
-    if (access || targetId === report.id) {
-      try {
-        summary = await openReport(report, access);
-      } catch {
-        document.body.classList.add("report-only");
-        byId("examTitle").textContent = "成绩暂未加载";
-        byId("examQuickSelect").classList.add("hidden");
-        byId("examDate").innerHTML = '<button class="link-btn">重新加载</button>';
-        byId("examDate").firstElementChild.onclick = () => {
-          if (access) history.replaceState(null, "", "#view=" + encodeURIComponent(access));
-          location.reload();
-        };
-        return;
-      }
-    }
-    if (!report.dataset) {
-      publicExam = report;
-      if (targetId === report.id) {
-        currentExamId = report.id;
-        renderPublicReport(report, summary);
-        document.body.classList.remove("loading");
-        return;
-      }
-      examCatalog = examCatalog.filter(ex => ex !== report);
-    }
+  const targetEntry = examCatalog.find(ex => ex.id === params.get("exam")) ||
+    examCatalog.find(ex => ex.id === defaultId) || examCatalog[0];
+  await loadExam(targetEntry);
+  if (!targetEntry.dataset && targetEntry.id === BUILTIN_EXAM_ID) {
+    targetEntry.dataset = builtinEntry.dataset;
+    targetEntry.loadFailed = false;
   }
-  const targetEntry = examCatalog.find(x => x.id === targetId) || examCatalog[0];
-
-  if (targetEntry) {
-    if (!targetEntry.dataset && targetEntry.file) {
-      targetEntry.dataset = await fetchJsonDataset(targetEntry.file, targetEntry.title);
-    }
-    if (!targetEntry.dataset && targetEntry.id === BUILTIN_EXAM_ID) {
-      targetEntry.dataset = builtinEntry.dataset;
-    }
-    if (targetEntry.dataset) {
-      dataset = targetEntry.dataset;
-      targetEntry.studentCount = dataset.students.length;
-      currentExamId = targetEntry.id;
-    }
-  }
+  if (!targetEntry.dataset) return showLoadError();
+  dataset = targetEntry.dataset;
+  currentExamId = targetEntry.id;
 
   // Default scope matches the latest exam's category (Chengdu vs non-Chengdu)
   const defaultScope = isChengduExam(targetEntry) ? "chengdu" : "non_chengdu";

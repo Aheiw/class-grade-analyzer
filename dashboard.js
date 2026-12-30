@@ -24,10 +24,13 @@ function openStudent(rowIndex) {
 
 function studentMatches(s, query) {
   if (!query) return true;
-  const rank = getClassRank(s);
-  const terms = [dName(s), `班级第${rank}名`];
-  if (!anonymize && s.id) terms.push(String(s.id));
-  return String(rank) === query || terms.some(term => term.toLowerCase().includes(query));
+  const text = query.replace(/\s/g, "");
+  if (!anonymize && s.code.startsWith(text.toUpperCase())) return true;
+  if (s.anonLabel === text) return true;
+  const rank = text.match(/^(?:班级第?|班排|第|#)?(\d+)名?$/);
+  if (rank && getClassRank(s) === Number(rank[1])) return true;
+  const score = text.match(/^(?:总分)?(\d+(?:\.\d+)?)分?$/);
+  return Boolean(score && (Number(score[1]) === s.tf || Number(score[1]) === Number(fmtNum(s.tf))));
 }
 
 const finder = byId("studentSearch");
@@ -42,11 +45,16 @@ function closeSearch() {
 function showMatches() {
   const query = finder.value.trim().toLowerCase();
   const matches = getActiveStudents().filter(s => studentMatches(s, query)).sort(compareStudentsForRank);
-  const exact = matches.findIndex(s => String(getClassRank(s)) === query);
-  if (exact > 0) matches.unshift(matches.splice(exact, 1)[0]);
-  results.innerHTML = matches.map(s => `<button data-found="${s.rowIndex}">
-    <strong>${escHtml(dName(s))}</strong><span>${anonymize ? "" : escHtml(dId(s)) + " · "}${fmtNum(s.tf)} 分</span>
-  </button>`).join("") || `<p>没有匹配的学生</p>`;
+  const hint = anonymize ? "关闭匿名模式可查看和搜索固定代号" : "同一位同学在各场考试中使用相同代号";
+  const buttons = matches.map(s => {
+    const detail = query && matches.length > 1
+      ? `<small>语文 ${fmtNum(s.scores.yw)} · 数学 ${fmtNum(s.scores.sx)} · 英语 ${fmtNum(s.scores.yy)}</small>` : "";
+    return `<button data-found="${s.rowIndex}">
+      <strong>${escHtml(dName(s))}</strong><span>${anonymize ? "" : `班排 ${getClassRank(s)} · `}${fmtNum(s.tf)} 分</span>
+      ${detail}
+    </button>`;
+  }).join("");
+  results.innerHTML = (!query || !buttons ? `<p>${hint}</p>` : "") + (buttons || `<p>没有匹配的学生</p>`);
   results.classList.remove("hidden");
   finder.setAttribute("aria-expanded", "true");
 }
@@ -152,19 +160,14 @@ function showRoster(range) {
   byId("rosterTable").parentElement.scrollLeft = 0;
 }
 
-function renderHistogram({ list, stats: { tf }, buckets }) {
+function renderHistogram({ list, stats: { tf } }) {
   const width = Number(byId("binSize").value);
   const start = Math.floor(tf.min / width) * width;
   const bins = Array.from({ length: Math.floor((tf.max - start) / width) + 1 }, (_, i) =>
     ({ lo: start + i * width, hi: start + (i + 1) * width, count: 0 }));
-  if (buckets) {
-    // All selectable widths are multiples of the published ten-point buckets.
-    for (const [lo, count] of Object.entries(buckets)) bins[Math.floor((lo - start) / width)].count += count;
-  } else {
-    list.forEach(s => {
-      if (Number.isFinite(s.tf)) bins[Math.floor((s.tf - start) / width)].count++;
-    });
-  }
+  list.forEach(s => {
+    if (Number.isFinite(s.tf)) bins[Math.floor((s.tf - start) / width)].count++;
+  });
   const peak = bins.reduce((best, b) => b.count > best.count ? b : best);
   const step = Math.ceil(peak.count / 4) || 1;
   const meanX = (tf.mean - start) / (width * bins.length) * 100;
@@ -175,14 +178,14 @@ function renderHistogram({ list, stats: { tf }, buckets }) {
     ${bins.map(b => {
       const label = `${b.lo} ≤ 总分 < ${b.hi} · ${b.count} 人`;
       return `<button type="button" class="bin${b.count === peak.count ? " peak" : ""}" data-lo="${b.lo}"
-        aria-label="${escHtml(label)}" title="${escHtml(label)}" ${b.count && !buckets ? "" : "disabled"}>
+        aria-label="${escHtml(label)}" title="${escHtml(label)}" ${b.count ? "" : "disabled"}>
         <span style="height:${b.count / (step * 4) * 100}%"><b>${b.count || ""}</b></span>
         <small>${b.lo}</small></button>`;
     }).join("")}
     <small class="end-tick">${bins.at(-1).hi}</small>
     <i class="mean-line" style="left:${meanX}%"></i>
   </div>`;
-  if (!buckets) chart.querySelectorAll(".bin").forEach((button, i) => {
+  chart.querySelectorAll(".bin").forEach((button, i) => {
     button.onclick = () => showRoster({ lo: bins[i].lo, hi: bins[i].hi });
   });
   fitHistogramTicks();
@@ -250,17 +253,17 @@ function drawSubjects(subjects) {
     <strong>${sorted.at(-1).name}</strong>最低</span>` : "暂无分科成绩";
 }
 
-function renderBoards(ctx, prev, summary) {
+function renderBoards(ctx, prev) {
   const shift = prev?.dataset ? computeExamRankShift(prev.dataset, dataset) : null;
   const line = byId("comparisonLine");
-  const label = shift || summary ? `对比 ${shortDate(prev).replace("-", ".")} ${shortExam(prev.title)} · ${shift?.rankBasisLabel ?? "班级排名"} · ${shift?.allRows.length ?? summary.comparable} 人可比` :
+  const label = shift ? `对比 ${shortDate(prev).replace("-", ".")} ${shortExam(prev.title)} · ${shift.rankBasisLabel} · ${shift.allRows.length} 人可比` :
     prev ? "上场成绩" : "当前范围内没有更早的考试";
-  renderLoadNote(line, prev && !summary ? [prev] : [], label);
+  renderLoadNote(line, prev ? [prev] : [], label);
   const name = s => `<button class="name-btn" data-spot-pick="${s.rowIndex}">${escHtml(dName(s))}</button>`;
   const table = rows => `<table><tbody>${rows.join("")}</tbody></table>`;
-  const leaders = summary ? summary.top.map(tf => ({tf})) : ctx.list.slice().sort(compareStudentsForRank).slice(0, 5);
-  byId("homeTop5Grid").innerHTML = table(leaders.map((s, i) =>
-    `<tr><td><span class="place">${i+1}</span></td><td>${summary ? `班级第${i+1}名` : name(s)}</td><td>${s.tfs == null ? "" : "校排 " + s.tfs}</td><td>${fmtNum(s.tf)} 分</td></tr>`));
+  const leaders = ctx.list.slice().sort(compareStudentsForRank).slice(0, 5);
+  byId("homeTop5Grid").innerHTML = table(leaders.map(s =>
+    `<tr><td><span class="place">${getClassRank(s)}</span></td><td>${name(s)}</td><td>${s.tfs == null ? "" : "校排 " + s.tfs}</td><td>${fmtNum(s.tf)} 分</td></tr>`));
   function movement(kind, rows, expanded) {
     const button = byId(`btnToggleHome${kind}All`);
     button.hidden = rows.length <= 3;
@@ -270,12 +273,12 @@ function renderBoards(ctx, prev, summary) {
     const full = byId(`home${kind}AllBox`);
     const entries = rows.slice(0, expanded ? rows.length : 3).map((r, i) =>
       `<tr><td><span class="star-place">${i + 1}</span></td>
-       <td class="star-student">${summary ? (kind === "Up" ? "班排上升" : "班排下降") : `
+       <td class="star-student">
          <div>${name(r.s)}${r.grp ? `<small>${escHtml(r.grp.name)}</small>` : ""}</div>
-         <div>${shift.rankPrefix}${r.firstRank} ${icon("ArrowRight")} ${shift.rankPrefix}${r.lastRank} · 本场 ${fmtNum(r.lastTf)} 分</div>`}
+         <div>${shift.rankPrefix}${r.firstRank} ${icon("ArrowRight")} ${shift.rankPrefix}${r.lastRank} · 本场 ${fmtNum(r.lastTf)} 分</div>
        </td>
-       <td>${icon(kind === "Up" ? "ArrowUp" : "ArrowDown")}${Math.abs(summary ? r : r.rankGain)} 名</td></tr>`);
-    const empty = shift || summary ? "暂无名次变化" : prev && !prev.loadFailed ? "成绩加载中" : "暂无可比成绩";
+       <td>${icon(kind === "Up" ? "ArrowUp" : "ArrowDown")}${Math.abs(r.rankGain)} 名</td></tr>`);
+    const empty = shift ? "暂无名次变化" : prev && !prev.loadFailed ? "成绩加载中" : "暂无可比成绩";
     preview.innerHTML = entries.length ? table(entries.slice(0, 3)) : `<p class="empty-board">${empty}</p>`;
     full.innerHTML = expanded && entries.length > 3 ? table(entries.slice(3)) : "";
     button.onclick = () => {
@@ -284,39 +287,8 @@ function renderBoards(ctx, prev, summary) {
       movement(kind, rows, !expanded);
     };
   }
-  movement("Up", summary?.improved ?? shift?.improved ?? [], homeUpExpanded);
-  movement("Down", summary?.regressed ?? shift?.regressed ?? [], homeDownExpanded);
-}
-
-function renderPublicReport(entry, summary) {
-  document.body.classList.add("report-only");
-  byId("examTitle").textContent = shortExam(entry.title);
-  byId("examDate").textContent = entry.date.replace("-", ".");
-  byId("examCohort").textContent = `${entry.studentCount} 人参考`;
-  byId("examBasis").textContent = "赋分总分";
-  byId("viewName").textContent = "知分 · 班级概览";
-  byId("reportStatus").classList.remove("hidden");
-  byId("allStudents").hidden = true;
-  fillExamSelect(examCatalog, entry.id);
-  const history = getScopedExams(isChengduExam(entry) ? "chengdu" : "non_chengdu")
-    .filter(ex => byExamDate(ex, entry) < 0).slice(-summary.history.length);
-  const prev = history.at(-1);
-  drawMetrics(summary.metrics, history, summary.history, prev);
-  const tf = {
-    min: Math.min(...Object.keys(summary.bins)), max: summary.metrics[1],
-    mean: summary.metrics[0], count: entry.studentCount
-  };
-  const plot = () => renderHistogram({stats: {tf}, buckets: summary.bins});
-  byId("binSize").onchange = plot;
-  plot();
-  drawSubjects(summary.subjects);
-  document.querySelectorAll("[data-graph]").forEach(button => {
-    button.onclick = () => {
-      subjectView = button.dataset.graph;
-      drawSubjects(summary.subjects);
-    };
-  });
-  renderBoards(null, prev, summary);
+  movement("Up", shift?.improved ?? [], homeUpExpanded);
+  movement("Down", shift?.regressed ?? [], homeDownExpanded);
 }
 
 function renderHomeSpotlight(ctx) {

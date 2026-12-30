@@ -7,7 +7,6 @@
       "date": "2026-12",
       "file": "./exams/chengdu-yizhen.json",
       "studentCount": 58,
-      "protected": true,
       "isDefault": true
     },
     {
@@ -55,7 +54,7 @@
       "title": "桂林市期考 (24-1班)",
       "date": "2026-07-12",
       "file": "./exams/guilin-qikao.json",
-      "studentCount": 61,
+      "studentCount": 58,
       "isDefault": false
     }
   ]
