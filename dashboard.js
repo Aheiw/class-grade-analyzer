@@ -22,9 +22,193 @@ function openStudent(rowIndex) {
   goToTab("personal");
 }
 
+const classSessionKey = "grade_analyzer_class_v1";
+const classDialog = byId("classDialog");
+let classRoster = null;
+
+function readClassSession() {
+  try { return JSON.parse(sessionStorage.getItem(classSessionKey)); }
+  catch { return null; }
+}
+
+function saveClassSession() {
+  try {
+    if (classRoster) {
+      sessionStorage.setItem(classSessionKey, JSON.stringify({ code: classRoster.code, anonymize }));
+    } else {
+      sessionStorage.removeItem(classSessionKey);
+    }
+  } catch {
+    // Browsers that block storage can still display names until refresh.
+  }
+}
+
+async function decryptRoster(input, signal) {
+  const code = input.trim().split("#class=").at(-1);
+  // A 16-byte base64url code has only two significant bits in its last character.
+  if (!/^[\w-]{21}[AQgw]$/.test(code)) throw new Error("请粘贴完整的班级码或班级链接。");
+  if (!window.crypto?.subtle || location.protocol === "file:") {
+    throw new Error("请用浏览器打开班级成绩网站后再试。");
+  }
+  let data;
+  try {
+    const response = await fetch("./class-roster.json", { cache: "no-cache", signal });
+    if (!response.ok) throw new Error();
+    data = await response.json();
+  } catch {
+    throw new Error("名单加载失败，请检查网络后重新打开班级链接或输入班级码。");
+  }
+  const bytes = value => Uint8Array.from(atob(value), char => char.charCodeAt(0));
+  try {
+    const raw = bytes(code.replace(/-/g, "+").replace(/_/g, "/"));
+    const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(data.iv) }, key, bytes(data.ciphertext));
+    const names = JSON.parse(new TextDecoder().decode(plain));
+    if (RAW_STUDENTS.some(([id]) => !/^\p{Script=Han}{2,5}$/u.test(names[id]))) throw new Error();
+    return { code, names };
+  } catch {
+    throw new Error("班级码与名单不匹配，请重新复制班级链接。");
+  }
+}
+
+async function restoreClassRoster() {
+  const fragment = location.hash;
+  const fromLink = fragment.startsWith("#class=");
+  if (fromLink || fragment.startsWith("#view=")) {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  const session = fromLink ? { code: fragment } : readClassSession();
+  if (!session?.code) return;
+  try {
+    classRoster = await decryptRoster(session.code, AbortSignal.timeout?.(12000));
+    anonymize = session.anonymize === true;
+  } catch (error) {
+    anonymize = true;
+    return error.message;
+  } finally {
+    saveClassSession();
+  }
+}
+
+// A cached history entry may predate logout or a switch to anonymous mode.
+window.addEventListener("pageshow", event => {
+  if (!event.persisted || !classRoster) return;
+  const session = readClassSession();
+  if (session?.code !== classRoster.code || session.anonymize !== anonymize) location.reload();
+});
+
+// Opening another class link in the current tab may only change its fragment.
+window.addEventListener("hashchange", () => {
+  if (location.hash.startsWith("#class=")) location.reload();
+});
+
+function studentColumn(anonymousLabel = "匿名标识") {
+  if (anonymize) return anonymousLabel;
+  return classRoster ? "姓名" : "学生代号";
+}
+
+function renderNameControls() {
+  const namesBtn = byId("btnClassNames");
+  namesBtn.textContent = classRoster ? "退出实名" : "显示姓名";
+  namesBtn.setAttribute("aria-haspopup", classRoster ? "false" : "dialog");
+  const anonBtn = byId("btnToggleAnon");
+  anonBtn.classList.toggle("anon-on", anonymize);
+  anonBtn.setAttribute("aria-pressed", String(anonymize));
+  const label = classRoster ? "姓名" : "代号";
+  anonBtn.title = anonymize ? `关闭匿名模式，显示${label}` : `隐藏${label}，按班排显示`;
+  const fields = anonymize ? "总分或班排" : `${label}、总分或班排`;
+  finder.placeholder = anonymize ? "搜总分或班排" : `${label}/总分/班排`;
+  finder.setAttribute("aria-label", "搜索" + fields);
+  byId("rosterSearch").placeholder = `按${fields}筛选`;
+}
+
+function updateIdentity(roster, anonymous) {
+  // Only the active view is rendered below. Clear names from previously visited tabs too.
+  if (classRoster && anonymous) {
+    const names = new RegExp(Object.values(classRoster.names).join("|"), "gu");
+    byId("zChartBox").replaceChildren(); // Includes the name in the SVG's accessible label.
+    const text = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
+    while (text.nextNode()) {
+      const node = text.currentNode;
+      if (node.data.search(names) !== -1) node.data = node.data.replace(names, "");
+    }
+  }
+  classRoster = roster;
+  anonymize = anonymous;
+  saveClassSession();
+  if (!roster) savePrefs();
+  closeSearch();
+  byId("rosterSearch").value = "";
+  byId("toast").classList.remove("show");
+  byId("toastMsg").textContent = "";
+  byId("pngModal").classList.remove("open");
+  byId("pngPreviewImg").removeAttribute("src");
+  byId("pngDownloadLink").removeAttribute("href");
+  byId("pngDownloadLink").removeAttribute("download");
+  document.querySelectorAll(".chart-tip").forEach(tip => {
+    tip.replaceChildren();
+    hideTip(tip);
+  });
+  renderAll();
+}
+
+function openClassDialog(error = "") {
+  byId("classError").textContent = error;
+  classDialog.showModal();
+}
+
+let pendingUnlock;
+function resetClassForm() {
+  pendingUnlock?.abort();
+  pendingUnlock = null;
+  byId("unlockClass").disabled = false;
+  byId("unlockClass").textContent = "显示姓名";
+  byId("classCode").disabled = false;
+}
+
+byId("btnToggleAnon").onclick = () => updateIdentity(classRoster, !anonymize);
+byId("btnClassNames").onclick = () => {
+  if (classRoster) updateIdentity(null, true);
+  else openClassDialog();
+};
+byId("cancelClass").onclick = () => classDialog.close();
+classDialog.onclose = () => {
+  resetClassForm();
+  byId("classCode").value = "";
+  byId("classError").textContent = "";
+};
+byId("classForm").onsubmit = async event => {
+  event.preventDefault();
+  const submit = byId("unlockClass");
+  const field = byId("classCode");
+  if (pendingUnlock) return;
+  const request = new AbortController();
+  pendingUnlock = request;
+  const timeout = setTimeout(() => request.abort(), 12000);
+  submit.disabled = field.disabled = true;
+  submit.textContent = "正在验证…";
+  byId("classError").textContent = "";
+  let roster;
+  try {
+    roster = await decryptRoster(field.value, request.signal);
+  } catch (error) {
+    if (pendingUnlock !== request || !classDialog.open) return;
+    byId("classError").textContent = error.message;
+    resetClassForm();
+    field.select();
+    return;
+  } finally {
+    clearTimeout(timeout);
+  }
+  if (pendingUnlock !== request || !classDialog.open) return;
+  classDialog.close();
+  updateIdentity(roster, false);
+};
+
 function studentMatches(s, query) {
   if (!query) return true;
   const text = query.replace(/\s/g, "");
+  if (!anonymize && classRoster?.names[s.code]?.includes(text)) return true;
   if (!anonymize && s.code.startsWith(text.toUpperCase())) return true;
   if (s.anonLabel === text) return true;
   const rank = text.match(/^(?:班级第?|班排|第|#)?(\d+)名?$/);
@@ -45,7 +229,9 @@ function closeSearch() {
 function showMatches() {
   const query = finder.value.trim().toLowerCase();
   const matches = getActiveStudents().filter(s => studentMatches(s, query)).sort(compareStudentsForRank);
-  const hint = anonymize ? "关闭匿名模式可查看和搜索固定代号" : "同一位同学在各场考试中使用相同代号";
+  const hint = classRoster
+    ? (anonymize ? "关闭匿名模式即可按姓名搜索" : "可以输入姓名中的任意一个字")
+    : "点「显示姓名」，输入班级码后即可按姓名搜索";
   const buttons = matches.map(s => {
     const detail = query && matches.length > 1
       ? `<small>语文 ${fmtNum(s.scores.yw)} · 数学 ${fmtNum(s.scores.sx)} · 英语 ${fmtNum(s.scores.yy)}</small>` : "";

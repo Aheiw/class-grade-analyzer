@@ -134,6 +134,24 @@ a { text-decoration: none; color: inherit; }
 #quickResults button:is(:hover, :focus-visible) { background: var(--primary-soft); }
 #quickResults span, #quickResults p { color: var(--muted); font-size: 12px; }
 #quickResults p { margin: 8px; line-height: 1.6; text-align: center; }
+#btnClassNames { height: 36px; font-size: 13px; color: var(--primary); border-color: #b3d7d1; }
+#btnClassNames:hover { background: var(--primary-soft); }
+#classDialog {
+  width: min(400px, calc(100% - 32px));
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+}
+#classDialog::backdrop { background: rgb(16 37 45 / 42%); }
+#classTitle { margin: 0; font-size: 19px; }
+#classForm p { color: var(--ink-2); margin: 8px 0 18px; }
+#classForm label { font-weight: 600; font-size: 13px; }
+#classCode { margin-top: 6px; height: 42px; font-size: 16px; }
+#classForm #classError { color: #af352e; margin: 6px 0 0; font-size: 13px; }
+#classForm .btn-group { justify-content: flex-end; margin-top: 20px; }
+#classForm .btn { height: 38px; }
 #btnToggleAnon { height: 36px; display: flex; align-items: center; gap: 9px; color: var(--ink-2); font-size: 13px; padding: 0 4px; border-radius: 6px; }
 #btnToggleAnon i { width: 32px; height: 18px; border-radius: 20px; background: #a4b3ba; position: relative; }
 #btnToggleAnon i::before { content: ""; position: absolute; width: 14px; height: 14px; background: white; left: 2px; top: 2px; border-radius: 50%; transition: transform .18s; }
@@ -386,13 +404,17 @@ tr:nth-child(3) .place { background: #ffe9de; color: #ad562b; }
   .modal-box { padding: 12px; }
   .modal-head { flex-wrap: wrap; gap: 8px; }
 }
-@media (max-width: 520px) {
-  body { --pad: 12px; --gap: 10px; }
+@media (max-width: 560px) {
   .topbar-inner { gap: 9px; }
-  #btnReview { padding: 0 10px; height: 34px; font-size: 12px; gap: 5px; }
+  #btnReview { padding: 0 8px; height: 34px; font-size: 12px; }
+  #btnReview .icon { display: none; }
+  #btnClassNames { padding: 0 6px; height: 34px; font-size: 12px; }
   #btnToggleAnon { padding: 0; gap: 4px; }
   #btnToggleAnon span { font-size: 0; }
   #btnToggleAnon span::before { content: "匿名"; font-size: 12px; }
+}
+@media (max-width: 520px) {
+  body { --pad: 12px; --gap: 10px; }
   #studentSearch { padding: 0 3px 0 27px; font-size: 12px; height: 34px; }
   .quick-find > .icon { left: 7px; top: 9px; }
   #quickResults { left: -36px; width: calc(100vw - 28px); }
@@ -431,9 +453,17 @@ tr:nth-child(3) .place { background: #ffe9de; color: #ad562b; }
   .modal-backdrop { padding: 8px; }
   #pngPreviewImg { min-width: 580px; }
 }
-@media (max-width: 374px) {
-  .mobile-mark, .spark { display: none; }
+@media (max-width: 420px) {
+  .mobile-mark { display: none; }
+  .topbar-inner { gap: 6px; }
   #quickResults { left: 0; }
+}
+@media (max-width: 374px) {
+  .spark, .quick-find > .icon { display: none; }
+  #studentSearch { padding: 0 6px; }
+  #btnReview { padding: 0; width: 34px; }
+  #btnReview span { display: none; }
+  #btnReview .icon { display: block; }
   .exam-switch h1 { font-size: 17px; }
   .metric { padding-inline: 10px; }
   .exam-detail { font-size: 11px; }

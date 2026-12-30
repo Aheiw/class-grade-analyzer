@@ -6,7 +6,7 @@
 <title>知分 · 班级成绩分析</title>
 <link rel="icon" href="./mark.svg" />
 <link rel="stylesheet" href="./theme.css?v=20261227" />
-<link rel="stylesheet" href="./dashboard.css?v=public-1" />
+<link rel="stylesheet" href="./dashboard.css?v=roster-1" />
 <link rel="stylesheet" href="./review.css?v=20261227" />
 </head>
 <body class="loading">
@@ -40,10 +40,25 @@
       <input id="studentSearch" type="search" placeholder="搜总分或班排" aria-label="搜索总分或班排" autocomplete="off" aria-controls="quickResults">
       <div class="hidden" id="quickResults"></div>
     </div>
-    <button id="btnToggleAnon" aria-pressed="true" title="隐藏固定代号，按班排显示"><span>匿名模式</span><i></i></button>
-    <button class="btn btn-primary" id="btnReview"><svg class="icon"><use href="#i-NotebookPen"/></svg>复盘建议</button>
+    <button id="btnClassNames" class="btn" aria-haspopup="dialog">显示姓名</button>
+    <button id="btnToggleAnon" aria-pressed="true" aria-label="匿名模式"><span>匿名模式</span><i></i></button>
+    <button class="btn btn-primary" id="btnReview" title="复盘建议" aria-label="复盘建议"><svg class="icon"><use href="#i-NotebookPen"/></svg><span>复盘建议</span></button>
   </div>
 </header>
+<dialog id="classDialog" aria-labelledby="classTitle">
+  <form id="classForm" method="dialog" autocomplete="off">
+    <h2 id="classTitle">显示同学姓名</h2>
+    <p>粘贴班级群里的完整链接或班级码，即可按姓名查成绩。用完可点「退出实名」。</p>
+    <label for="classCode">班级码或班级链接</label>
+    <input id="classCode" type="password" class="ctrl-input" autocomplete="off" required autofocus
+      aria-describedby="classError" placeholder="在这里粘贴">
+    <p id="classError" role="alert"></p>
+    <div class="btn-group">
+      <button class="btn" id="cancelClass" type="button">取消</button>
+      <button class="btn btn-primary" id="unlockClass" type="submit">显示姓名</button>
+    </div>
+  </form>
+</dialog>
 <main class="wrap">
   <div class="exam-bar">
     <div>
@@ -610,7 +625,7 @@
   <button type="button" class="btn btn-sm hidden" id="toastPreviewBtn" style="background:#334155;border-color:#475569;color:#ffffff">查看图片</button>
 </div>
 
-<script src="./dashboard.js?v=public-1"></script>
+<script src="./dashboard.js?v=roster-1"></script>
 <script src="./review.js?v=20261227"></script>
 <script>
 // ==================== 1. Built-in 24-1 Data & Normalization ====================
@@ -789,8 +804,9 @@ function loadPrefs() {
   } catch (e) { return {}; }
 }
 function savePrefs() {
+  if (!classRoster) savedPrefs.anonymize = anonymize;
   try {
-    localStorage.setItem(PREF_STORAGE_KEY, JSON.stringify({ anonymize, baselineMode, customTopPct }));
+    localStorage.setItem(PREF_STORAGE_KEY, JSON.stringify({ anonymize: savedPrefs.anonymize, baselineMode, customTopPct }));
   } catch (e) { /* ignore */ }
 }
 
@@ -954,7 +970,8 @@ function getClassRank(student) {
 
 function dName(s) {
   if (!s) return "-";
-  return anonymize ? s.anonLabel : s.code;
+  if (anonymize) return s.anonLabel;
+  return classRoster?.names[s.code] ?? s.code;
 }
 
 function getActiveSubjects(list) {
@@ -1444,14 +1461,7 @@ function renderTopBar(ctx) {
     cSel.value = c ? String(c.rowIndex) : "";
   }
 
-  const anonBtn = document.getElementById("btnToggleAnon");
-  anonBtn.classList.toggle("anon-on", anonymize);
-  anonBtn.setAttribute("aria-pressed", String(anonymize));
-  anonBtn.title = anonymize ? "关闭匿名模式，显示跨考固定代号" : "隐藏固定代号，按班排显示";
-  const search = document.getElementById("studentSearch");
-  search.placeholder = anonymize ? "搜总分或班排" : "总分、班排或代号";
-  search.setAttribute("aria-label", search.placeholder);
-  document.getElementById("rosterSearch").placeholder = anonymize ? "按总分或班排筛选" : "按总分、班排或代号筛选";
+  renderNameControls();
 
   document.getElementById("btnSwapStudents").disabled = !p || !c;
   document.getElementById("btnClearSelection").disabled = !p;
@@ -2421,7 +2431,7 @@ function renderClassProgressBoard(selectedExams, p) {
 
   thead.innerHTML = `<tr>
     <th class="r">排名</th>
-    <th>${anonymize ? "末场班级名次" : "学生代号"}</th>
+    <th>${studentColumn("末场班级名次")}</th>
     <th>学习小组</th>
     <th class="r">首场${shift.rankBasisLabel}</th>
     <th class="r">最新${shift.rankBasisLabel}</th>
@@ -2639,7 +2649,7 @@ function renderGroupsTab(ctx) {
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th class="r">组排</th><th class="r">班排</th><th>${anonymize ? "匿名标识" : "学生代号"}</th>
+            <th class="r">组排</th><th class="r">班排</th><th>${studentColumn()}</th>
             <th class="r">${dataset.hasAssignedTotal ? "赋分总分" : "总分"}</th>
             ${dataset.hasAssignedTotal ? `<th class="r">原始总分</th>` : ""}
             <th class="r">较组均</th><th class="c">操作</th>
@@ -3682,7 +3692,7 @@ function renderRosterTable(ctx) {
   thead.innerHTML = `<tr>
     <th class="r sortable" data-sort="tfc">${rankLabel}${sortArrow("tfc")}</th>
     <th class="r sortable" data-sort="tfs">校排${sortArrow("tfs")}</th>
-    <th>${anonymize ? "匿名标识" : "学生代号"}</th>
+    <th>${studentColumn()}</th>
     ${isMultiClassView() ? "<th>班级</th>" : ""}
     <th class="r sortable" data-sort="tf">${dataset.hasAssignedTotal ? "赋分总分" : "总分"}${sortArrow("tf")}</th>
     ${dataset.hasAssignedTotal ? `<th class="r sortable" data-sort="tr">原始总分${sortArrow("tr")}</th><th class="r sortable" data-sort="gainTot">增益${sortArrow("gainTot")}</th>` : ""}
@@ -4341,22 +4351,6 @@ document.getElementById("btnClearSelection").addEventListener("click", () => {
   renderAll();
 });
 
-document.getElementById("btnToggleAnon").addEventListener("click", () => {
-  anonymize = !anonymize;
-  savePrefs();
-  document.getElementById("rosterSearch").value = "";
-  document.getElementById("toast").classList.remove("show");
-  document.getElementById("pngPreviewImg").removeAttribute("src");
-  document.getElementById("pngDownloadLink").removeAttribute("href");
-  document.getElementById("pngDownloadLink").removeAttribute("download");
-  document.querySelectorAll(".chart-tip").forEach(tip => {
-    tip.replaceChildren();
-    hideTip(tip);
-  });
-  closeSearch();
-  renderAll();
-});
-
 document.querySelectorAll("[data-base-mode]").forEach(btn => {
   btn.addEventListener("click", function() {
     baselineMode = this.dataset.baseMode;
@@ -4663,7 +4657,7 @@ function showLoadError() {
 
 // Initial boot
 (async function boot() {
-  if (location.hash.startsWith("#view=")) history.replaceState(null, "", location.pathname + location.search);
+  const rosterReady = restoreClassRoster();
   const params = new URLSearchParams(location.search);
   const builtinEntry = {
     id: BUILTIN_EXAM_ID,
@@ -4708,9 +4702,11 @@ function showLoadError() {
     activeTab = urlTab;
   }
   pickInitialSelections();
+  const rosterError = await rosterReady;
   renderAll();
   document.body.classList.remove("loading");
   ensureTrendExamsLoaded(true);
+  if (rosterError) openClassDialog(rosterError);
 })();
 </script>
 </body>
