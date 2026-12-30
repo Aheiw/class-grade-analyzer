@@ -1,0 +1,92 @@
+body:has(#reviewDialog[open]) { overflow: hidden; }
+#reviewDialog {
+  width: min(560px, 100% - 28px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 16px 80px rgba(10, 45, 44, .18);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+#reviewDialog[open] { display: flex; flex-direction: column; gap: 18px; }
+#reviewDialog::backdrop { background: rgba(18, 36, 34, .36); backdrop-filter: blur(3px); }
+.review-head, .review-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.review-head { align-items: flex-start; }
+.review-head h2 { font-size: 19px; line-height: 1.4; margin: 0; }
+.review-head p, .review-foot span { font-size: 13px; color: var(--muted); }
+.review-head p { margin: 4px 0 0; }
+#reviewClose {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  color: var(--muted);
+  border-color: transparent;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+#reviewClose:hover { background: var(--surface-muted); color: var(--ink); }
+#reviewClose svg { width: 18px; height: 18px; }
+.review-modes {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+.review-modes button {
+  height: 34px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-radius: 5px;
+}
+.review-modes button:hover { color: var(--ink); }
+.review-modes [aria-pressed=true] {
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(10, 45, 44, .12);
+  color: var(--primary);
+}
+#reviewStudent { width: 100%; flex: none; height: 38px; }
+#reviewSteps { margin: 0; overflow: auto; }
+#reviewSteps:empty { display: none; }
+#reviewSteps > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.75;
+}
+#reviewSteps > div + div { margin-top: 15px; }
+#reviewSteps dt { color: var(--primary); font-weight: 600; font-size: 13px; line-height: 24px; }
+#reviewSteps dd { margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.review-foot { padding-top: 16px; border-top: 1px solid var(--border); }
+#reviewCopy { width: 112px; height: 38px; flex: none; }
+@media (max-width: 520px) {
+  #reviewDialog { padding: 18px; width: calc(100% - 20px); }
+  #reviewDialog[open] { gap: 14px; }
+  #reviewSteps > div { grid-template-columns: 1fr; gap: 2px; }
+  #reviewSteps > div + div { margin-top: 12px; }
+  .review-foot { gap: 8px; padding-top: 12px; }
+  .review-foot span { font-size: 12px; }
+}
+@media (max-height: 510px) {
+  #reviewSteps { flex: none; }
+}

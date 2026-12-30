@@ -1,13 +1,22 @@
 {
-  "defaultExamId": "builtin_24_1",
+  "defaultExamId": "exam_chengdu_yizhen",
   "exams": [
+    {
+      "id": "exam_chengdu_yizhen",
+      "title": "成都一诊 (24-1班)",
+      "date": "2026-12",
+      "file": "./exams/chengdu-yizhen.json",
+      "studentCount": 58,
+      "protected": true,
+      "isDefault": true
+    },
     {
       "id": "builtin_24_1",
       "title": "桂林市2027届一调 (24-1班)",
       "date": "2026-12-02",
       "file": "./default-data.json",
       "studentCount": 58,
-      "isDefault": true
+      "isDefault": false
     },
     {
       "id": "exam_gaosan_banqi",
