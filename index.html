@@ -40,22 +40,22 @@
       <input id="studentSearch" type="search" placeholder="搜总分或班排" aria-label="搜索总分或班排" autocomplete="off" aria-controls="quickResults">
       <div class="hidden" id="quickResults"></div>
     </div>
-    <button id="btnClassNames" class="btn" aria-haspopup="dialog">显示姓名</button>
+    <button id="btnClassNames" class="btn" aria-haspopup="dialog">密码解锁</button>
     <button id="btnToggleAnon" aria-pressed="true" aria-label="匿名模式"><span>匿名模式</span><i></i></button>
     <button class="btn btn-primary" id="btnReview" title="复盘建议" aria-label="复盘建议"><svg class="icon"><use href="#i-NotebookPen"/></svg><span>复盘建议</span></button>
   </div>
 </header>
 <dialog id="classDialog" aria-labelledby="classTitle">
   <form id="classForm" method="dialog" autocomplete="off">
-    <h2 id="classTitle">显示同学姓名</h2>
-    <p>粘贴班级群里的完整链接或班级码，即可按姓名查成绩。用完可点「退出实名」。</p>
-    <label for="classCode">班级码或班级链接</label>
-    <input id="classCode" type="password" class="ctrl-input" autocomplete="off" required autofocus
-      aria-describedby="classError" placeholder="在这里粘贴">
+    <h2 id="classTitle">解锁实名成绩</h2>
+    <p id="classHint">输入密码后即可按姓名查成绩。也可以粘贴班级链接或班级码。</p>
+    <label for="classCode">班级密码</label>
+    <input id="classCode" type="password" inputmode="numeric" class="ctrl-input" autocomplete="off" required autofocus
+      aria-describedby="classHint classError" placeholder="请输入班级密码">
     <p id="classError" role="alert"></p>
     <div class="btn-group">
       <button class="btn" id="cancelClass" type="button">取消</button>
-      <button class="btn btn-primary" id="unlockClass" type="submit">显示姓名</button>
+      <button class="btn btn-primary" id="unlockClass" type="submit">解锁姓名</button>
     </div>
   </form>
 </dialog>
@@ -625,7 +625,7 @@
   <button type="button" class="btn btn-sm hidden" id="toastPreviewBtn" style="background:#334155;border-color:#475569;color:#ffffff">查看图片</button>
 </div>
 
-<script src="./dashboard.js?v=roster-1"></script>
+<script src="./dashboard.js?v=roster-2"></script>
 <script src="./review.js?v=20261227"></script>
 <script>
 // ==================== 1. Built-in 24-1 Data & Normalization ====================

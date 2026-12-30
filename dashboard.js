@@ -43,10 +43,37 @@ function saveClassSession() {
   }
 }
 
+function decodeBytes(value) {
+  return Uint8Array.from(atob(value), char => char.charCodeAt(0));
+}
+
+async function unlockClassCode(password, envelope) {
+  if (!envelope) throw new Error("密码解锁暂不可用，请刷新页面后重试。");
+  const material = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]
+  );
+  const key = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: decodeBytes(envelope.salt), iterations: envelope.iterations, hash: "SHA-256" },
+    material, { name: "AES-GCM", length: 256 }, false, ["decrypt"]
+  );
+  try {
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: decodeBytes(envelope.iv) }, key, decodeBytes(envelope.ciphertext)
+    );
+    return new TextDecoder().decode(plain);
+  } catch {
+    throw new Error("班级密码错误，请重新输入。");
+  }
+}
+
 async function decryptRoster(input, signal) {
-  const code = input.trim().split("#class=").at(-1);
+  const value = input.trim();
+  const isPassword = /^\d+$/.test(value);
+  const linkCode = value.split("#class=").at(-1);
   // A 16-byte base64url code has only two significant bits in its last character.
-  if (!/^[\w-]{21}[AQgw]$/.test(code)) throw new Error("请粘贴完整的班级码或班级链接。");
+  if (!isPassword && !/^[\w-]{21}[AQgw]$/.test(linkCode)) {
+    throw new Error("请输入班级密码，或粘贴完整的班级链接或班级码。");
+  }
   if (!window.crypto?.subtle || location.protocol === "file:") {
     throw new Error("请用浏览器打开班级成绩网站后再试。");
   }
@@ -56,13 +83,14 @@ async function decryptRoster(input, signal) {
     if (!response.ok) throw new Error();
     data = await response.json();
   } catch {
-    throw new Error("名单加载失败，请检查网络后重新打开班级链接或输入班级码。");
+    throw new Error("名单加载失败，请检查网络后重试。");
   }
-  const bytes = value => Uint8Array.from(atob(value), char => char.charCodeAt(0));
+  // Both entry points use the same roster key. Only that key can enter session storage.
+  const code = isPassword ? await unlockClassCode(value, data.password) : linkCode;
   try {
-    const raw = bytes(code.replace(/-/g, "+").replace(/_/g, "/"));
+    const raw = decodeBytes(code.replace(/-/g, "+").replace(/_/g, "/"));
     const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
-    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(data.iv) }, key, bytes(data.ciphertext));
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decodeBytes(data.iv) }, key, decodeBytes(data.ciphertext));
     const names = JSON.parse(new TextDecoder().decode(plain));
     if (RAW_STUDENTS.some(([id]) => !/^\p{Script=Han}{2,5}$/u.test(names[id]))) throw new Error();
     return { code, names };
@@ -109,7 +137,7 @@ function studentColumn(anonymousLabel = "匿名标识") {
 
 function renderNameControls() {
   const namesBtn = byId("btnClassNames");
-  namesBtn.textContent = classRoster ? "退出实名" : "显示姓名";
+  namesBtn.textContent = classRoster ? "退出实名" : "密码解锁";
   namesBtn.setAttribute("aria-haspopup", classRoster ? "false" : "dialog");
   const anonBtn = byId("btnToggleAnon");
   anonBtn.classList.toggle("anon-on", anonymize);
@@ -162,7 +190,7 @@ function resetClassForm() {
   pendingUnlock?.abort();
   pendingUnlock = null;
   byId("unlockClass").disabled = false;
-  byId("unlockClass").textContent = "显示姓名";
+  byId("unlockClass").textContent = "解锁姓名";
   byId("classCode").disabled = false;
 }
 
@@ -231,7 +259,7 @@ function showMatches() {
   const matches = getActiveStudents().filter(s => studentMatches(s, query)).sort(compareStudentsForRank);
   const hint = classRoster
     ? (anonymize ? "关闭匿名模式即可按姓名搜索" : "可以输入姓名中的任意一个字")
-    : "点「显示姓名」，输入班级码后即可按姓名搜索";
+    : "点「密码解锁」，输入班级密码后即可按姓名搜索";
   const buttons = matches.map(s => {
     const detail = query && matches.length > 1
       ? `<small>语文 ${fmtNum(s.scores.yw)} · 数学 ${fmtNum(s.scores.sx)} · 英语 ${fmtNum(s.scores.yy)}</small>` : "";
